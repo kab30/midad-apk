@@ -4184,6 +4184,7 @@ function renameAll(novel,oldN,newN,src){
   [['chars','name'],['lex','term']].forEach(([k,f])=>{const c=m[k];if(!c||!Array.isArray(c.list))return;let hit=false;
     c.list.forEach(x=>{if(x&&x[f]===oldN){x[f]=newN;hit=true}});if(hit){c.del=[...new Set([...(c.del||[]),oldN])].filter(x=>x!==newN)}});
   if(m.cards&&m.cards[oldN]&&!m.cards[newN]){const c2=Object.assign({},m.cards);c2[newN]=c2[oldN];delete c2[oldN];m.cards=c2}
+  m.renameLog=[...(m.renameLog||[]).filter(x=>Date.now()-x.at<864e5),{o:oldN,n:newN,at:Date.now()}].slice(-30);
   saveMeta();
   const re=frRegex(oldN,true);let tot=0;const touched=[];
   chapters.filter(c=>nv(c)===novel&&!c.sample).forEach(c=>{const t=c.text||'',ti=c.title||'',k=frCount(t,re)+frCount(ti,re);if(!k)return;
@@ -5893,7 +5894,7 @@ async function runQueue(){
   const useGem=sample===geminiSample;
   trErr='';
   while(trQueue.length){
-    const job=trQueue[0];const {r,novel}=job;
+    const job=trQueue[0];const {r,novel}=job;if(!job.t0)job.t0=Date.now();
     // read the glossary when the job starts, so names added while it waited in the queue are used too
     const gloss=((meta.novels[novel]||{}).glossary||job.gloss||'').slice(0,12000);
     const cl=prefs.trClean!==false?cleanRaw(r.lines):{lines:r.lines,removed:0};job.cleaned=cl.removed;
@@ -5931,6 +5932,9 @@ async function runQueue(){
       }
       if(job.rawId)rawDel(job.rawId);
     }
+    // a name renamed while this chapter was being translated is renamed in it too
+    if(ch){const lg=((meta.novels[novel]||{}).renameLog||[]).filter(x=>x.at>=job.t0-1000);
+      if(lg.length){lg.forEach(x=>{const re=frRegex(x.o,true);ch.text=(ch.text||'').replace(re,(m0,a,b)=>a+b+x.n);re.lastIndex=0;ch.title=(ch.title||'').replace(re,(m0,a,b)=>a+b+x.n)});persistLocal();remoteSet(ch)}}
     renderLibrary();if(curNovel)renderNovel();
     if(current){if(ch&&current.id===ch.id)openReader(ch.id);else updateNav()}
     toast((job.replaceId?`أُعيدت ترجمة الفصل ${r.num}`:`اكتملت ترجمة الفصل ${r.num}`)+(job.cleaned?` · حُذف ${job.cleaned} ${job.cleaned===1?'سطر زائد':'أسطر زائدة'}`:'')+(job.trunc?'، راجع نهايته فقد تكون مقطوعة':''));
@@ -7009,7 +7013,7 @@ $('#adForm').onsubmit=ev=>{ev.preventDefault();
   if(!current&&curNovel===n){try{renderNovel()}catch(_){}}
   // a new spelling also replaces the old one in this novel's translated chapters
   let tot=0,nch=0;
-  if(oldN&&oldN.length>1){const re=frRegex(oldN,true);
+  if(oldN&&oldN.length>1){m.renameLog=[...(m.renameLog||[]).filter(x=>Date.now()-x.at<864e5),{o:oldN,n:name,at:Date.now()}].slice(-30);saveMeta();const re=frRegex(oldN,true);
     chapters.filter(c=>nv(c)===n&&!c.sample).forEach(c=>{const t=c.text||'',ti=c.title||'',k=frCount(t,re)+frCount(ti,re);if(!k)return;
       re.lastIndex=0;c.text=t.replace(re,(m0,a,b)=>a+b+name);re.lastIndex=0;c.title=ti.replace(re,(m0,a,b)=>a+b+name);tot+=k;nch++;saveChapterField(c,{text:c.text,title:c.title})});
     if(tot)persistLocal()}
