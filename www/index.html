@@ -756,6 +756,60 @@ html[style*="--deck"] .pwtabs button[aria-pressed="true"]{border-color:var(--pla
 .redo{height:38px;border-radius:12px;border:1px solid rgba(79,220,255,.4);color:var(--plasma);font-weight:600;font-size:13px}
 .redo[hidden]{display:none}
 .sugg{border:1px solid color-mix(in srgb,var(--ion) 55%,transparent);background:color-mix(in srgb,var(--ion) 8%,transparent);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+
+.gshead{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.gshead h3{margin:0}
+#gsCount{font:600 12.5px var(--ui);color:var(--dim);padding:3px 10px;border-radius:999px;border:1px solid var(--line)}
+#gsFind{margin-bottom:0;flex:none}
+#glossSheet .scroll>*{flex-shrink:0}
+.gstools{flex:none;display:flex;align-items:center;gap:8px}
+.gschips{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.gschips::-webkit-scrollbar{display:none}
+.gschips button{flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--dim);font:600 12.5px var(--ui);cursor:pointer;white-space:nowrap}
+.gschips button[aria-pressed="true"]{background:color-mix(in srgb,var(--plasma) 14%,transparent);border-color:var(--plasma);color:var(--ink)}
+.gschips b{font-weight:700;opacity:.65;margin-inline-start:4px}
+.gsnew{flex:none;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--plasma);color:var(--onacc,#fff);font:700 13px var(--ui);cursor:pointer}
+.gslist{flex:none;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--deck)}
+.gslist:empty{display:none}
+.gr{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 14px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.gr:first-child{border-top:0}
+.gr:hover,.gr:focus-visible{background:color-mix(in srgb,var(--plasma) 6%,transparent);outline:0}
+.gr .gm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.gr .ga{font:700 15.5px/1.4 var(--ui);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gr .gmn{font:12px/1.5 var(--ui);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr .gs{flex:none;max-width:42%;font:500 15px/1.3 "Noto Sans SC","PingFang SC",sans-serif;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr}
+.gr .gs.none{font:12px var(--ui);opacity:.6}
+.gr mark{background:color-mix(in srgb,var(--plasma) 28%,transparent);color:inherit;border-radius:3px}
+.gtag{font:700 10.5px var(--ui);padding:1px 7px;border-radius:999px;border:1px solid}
+.gtag.c{color:#3fb37f;border-color:color-mix(in srgb,#3fb37f 50%,transparent)}
+.gtag.l{color:#c98a1f;border-color:color-mix(in srgb,#c98a1f 50%,transparent)}
+.gtag.p{color:#5b8cff;border-color:color-mix(in srgb,#5b8cff 50%,transparent)}
+.ged{display:flex;flex-direction:column;gap:10px;padding:14px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--plasma) 6%,var(--deck))}
+.ged:first-child{border-top:0}
+.ged .gin{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ged label{display:flex;flex-direction:column;gap:4px;font:600 11.5px var(--ui);color:var(--dim)}
+.ged input{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--void);color:var(--ink);font:600 15px var(--ui);outline:0;width:100%;box-sizing:border-box}
+.ged input:focus{border-color:var(--plasma)}
+.ged input.zh{direction:ltr;font-family:"Noto Sans SC","PingFang SC",var(--ui)}
+.ged .gnote{font:12px/1.6 var(--ui);color:var(--dim)}
+.ged .gbt{display:flex;gap:8px;flex-wrap:wrap}
+.ged .gbt button{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 13px var(--ui);cursor:pointer}
+.ged .gbt .ok{background:var(--plasma);color:var(--onacc,#fff);border:0;flex:1}
+.ged .gbt .del{color:#d9534f;border-color:color-mix(in srgb,#d9534f 40%,transparent)}
+.gsmore{width:100%;min-height:46px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--plasma);font:700 13.5px var(--ui);cursor:pointer}
+.gsnone{padding:20px 16px;border:1px dashed var(--line);border-radius:16px;text-align:center;font:14px/1.8 var(--ui);color:var(--dim)}
+.gsnone button{margin-top:10px;min-height:40px;padding:0 16px;border-radius:12px;border:0;background:var(--plasma);color:var(--onacc,#fff);font:700 13px var(--ui);cursor:pointer}
+.opcard.gsext{padding:10px 12px;gap:10px}
+.opcard.gsext .opi{width:36px;height:36px}
+.gstext{flex:none;border:1px solid var(--line);border-radius:16px;padding:0 14px;background:var(--deck)}
+.gstext summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font:600 14px var(--ui);color:var(--ink)}
+.gstext summary::-webkit-details-marker{display:none}
+.gstext summary::after{content:"▾";margin-inline-start:auto;color:var(--dim);font-size:14px;transition:transform .2s}
+.gstext[open] summary::after{transform:rotate(180deg)}
+.gstext summary small{font:12px var(--ui);color:var(--dim)}
+.gstext[open]{padding-bottom:14px}
+.gstext .fld{margin-bottom:10px}
+
 .sghead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .sghead b{color:var(--ion);font-size:14px}
 .sghead button{font-size:12.5px;color:var(--dim)}
@@ -2299,24 +2353,32 @@ input[type=range]{width:100%;accent-color:var(--plasma)}
 
 <section class="sheet" id="glossSheet" dir="rtl" aria-label="قاموس الأسماء">
   <div class="grab"></div>
-  <h3>قاموس الأسماء</h3>
+  <div class="gshead"><h3>قاموس الأسماء</h3><span id="gsCount"></span><span style="flex:1"></span><button type="button" class="gsnew" id="gsNew"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>اسم جديد</button></div>
   <div class="scroll">
     <div id="gsFind"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gsQ" type="search" dir="auto" placeholder="ابحث عن اسم أو مصطلح، بالعربية أو بالأصل" aria-label="ابحث في القاموس والشخصيات والمصطلحات"></div>
     <div id="gsHits" hidden></div>
+    <div class="gstools">
+      <div class="gschips" id="gsChips" role="group" aria-label="تصفية"></div>
+    </div>
     <div class="sugg" id="gsSugg" hidden>
       <div class="sghead"><b id="gsSuggT">أسماء مقترحة</b><button type="button" id="gsAll">تحديد الكل</button></div>
       <ul id="gsList"></ul>
       <div class="row"><button class="btn" id="gsSkip" type="button">تجاهل</button><button class="btn primary" id="gsAdd" type="button">أضف المحدد</button></div>
     </div>
-    <button class="opcard" id="gsExtract" type="button">
+    <div class="gslist" id="gsRows"></div><div id="gsEmpty"></div>
+    <button class="opcard gsext" id="gsExtract" type="button">
       <span class="opi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M19 15l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg></span>
       <span class="opt-t"><b id="gsExtractT">استخراج الأسماء من الفصول</b><small id="gsExtractS">يقرأ Gemini آخر فصول مترجمة ويقترح الأسماء وترجمتها</small></span>
     </button>
-    <div class="fld">
-      <label for="gsText">القاموس (سطر لكل اسم: الأصل = الترجمة)</label>
-      <textarea id="gsText" class="short" dir="auto" style="min-height:160px" placeholder="林峰 = لين فنغ&#10;蓉城 = رونغتشنغ"></textarea>
-    </div>
-    <div class="row"><button class="btn" id="gsCancel" type="button">إغلاق</button><button class="btn primary" id="gsSave" type="button">حفظ القاموس</button></div>
+    <details class="gstext" id="gsTextBox">
+      <summary>تعديل القاموس كنص <small>للصق قائمة كاملة دفعة واحدة</small></summary>
+      <div class="fld">
+        <label for="gsText">سطر لكل اسم: الأصل = الترجمة</label>
+        <textarea id="gsText" class="short" dir="auto" style="min-height:160px" placeholder="林峰 = لين فنغ&#10;蓉城 = رونغتشنغ"></textarea>
+      </div>
+      <button class="btn primary" id="gsSave" type="button" style="width:100%">حفظ النص</button>
+    </details>
+    <div class="row"><button class="btn" id="gsCancel" type="button">إغلاق</button></div>
   </div>
 </section>
 
@@ -6665,9 +6727,83 @@ function renderSugg(){
   $('#gsSuggT').textContent=`${gsSugg.length} اسم مقترح`;
   $('#gsList').innerHTML=gsSugg.map((s,i)=>`<li><label><input type="checkbox" data-i="${i}" checked><span class="sn"><bdi>${esc(s.src)}</bdi>${esc(s.ar)}</span><span class="ty">${esc(s.type||'اسم')}</span></label></li>`).join('');
 }
-$('#nGloss').onclick=()=>{$('#gsQ').value='';gsFind();openGloss()};
+$('#nGloss').onclick=()=>{$('#gsQ').value='';gsFilter='all';gsLimit=80;gsOpen=null;$('#gsTextBox').open=false;openGloss();renderGlossList()};
 /* one box to look a name up in the dictionary, the characters and the terms of this novel, and edit it from there */
-function gsFind(){
+
+/* ---------- dictionary: a list of names you can search, filter, tap to edit or delete; the text box stays for pasting whole lists ---------- */
+let gsFilter='all',gsLimit=80,gsOpen=null;
+function gsData(){
+  const m=meta.novels[curNovel]||{},g=parseGloss(m.glossary),chars=((m.chars||{}).list||[]).filter(x=>x&&x.name),lex=((m.lex||{}).list||[]).filter(x=>x&&x.term),mean=m.meanings||{};
+  const pw=new Set();powLadders(m.power).forEach(l=>(l.stages||[]).forEach(x=>{const z=(String(x.src||'').match(/[㐀-鿿]{1,12}/)||[''])[0];if(z)pw.add(z)}));
+  const tagsOf=(ar,src)=>{const t=[];if(chars.some(x=>x.name===ar||(src&&x.src===src)))t.push('c');if(lex.some(x=>x.term===ar||(src&&x.src===src)))t.push('l');if(src&&pw.has(src))t.push('p');return t};
+  const rows=[];let i=0;
+  g.forEach((v,k)=>rows.push({src:k,ar:v,i:i++,g:true,tags:tagsOf(v,k),mean:(mean[k]||{}).meaning||''}));
+  const vals=new Set(g.values());
+  chars.forEach(x=>{if(!vals.has(x.name)&&!(x.src&&g.has(x.src)))rows.push({src:x.src||'',ar:x.name,i:-1,g:false,tags:['c'],mean:(mean[x.src]||{}).meaning||''})});
+  lex.forEach(x=>{if(!vals.has(x.term)&&!(x.src&&g.has(x.src))&&!rows.some(r=>r.ar===x.term))rows.push({src:x.src||'',ar:x.term,i:-1,g:false,tags:['l'],mean:(mean[x.src]||{}).meaning||''})});
+  return rows}
+const GS_TAG={c:'شخصية',l:'مصطلح',p:'سلّم القوة'};
+function renderGlossList(){
+  const R=$('#gsRows');if(!R)return;const all=gsData(),q=$('#gsQ').value.trim(),k=lvNorm(q);
+  const nG=all.filter(r=>r.g).length;$('#gsCount').textContent=nG+' '+(nG===1?'اسم':nG<11&&nG>2?'أسماء':'اسماً');
+  const cnt={all:all.length,c:all.filter(r=>r.tags.includes('c')).length,l:all.filter(r=>r.tags.includes('l')).length,p:all.filter(r=>r.tags.includes('p')).length,n:all.filter(r=>!r.tags.length).length};
+  const C=$('#gsChips');C.innerHTML='';
+  [['all','الكل'],['c','شخصيات'],['l','مصطلحات'],['p','سلّم القوة'],['n','أسماء فقط']].forEach(([f,t])=>{if(f!=='all'&&!cnt[f])return;const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(gsFilter===f));b.innerHTML=t+'<b></b>';b.querySelector('b').textContent=cnt[f];b.onclick=()=>{gsFilter=f;gsLimit=80;gsOpen=null;renderGlossList()};C.appendChild(b)});
+  let L=all.filter(r=>gsFilter==='all'||(gsFilter==='n'?!r.tags.length:r.tags.includes(gsFilter)));
+  if(k)L=L.filter(r=>lvNorm(r.ar).includes(k)||(r.src&&r.src.includes(q))||lvNorm(r.mean).includes(k));
+  // newest first (names are added at the end), then names that live only in characters/terms; matches that start with the search come first
+  L.sort((a,b)=>(k?((lvNorm(a.ar).startsWith(k)?0:1)-(lvNorm(b.ar).startsWith(k)?0:1)):0)||(b.g-a.g)||(b.i-a.i));
+  R.innerHTML='';const E=$('#gsEmpty');E.innerHTML='';
+  if(gsOpen&&gsOpen.isNew)R.appendChild(gsEditor(null));
+  if(!L.length&&!(gsOpen&&gsOpen.isNew)){
+    const d=document.createElement('div');d.className='gsnone';
+    d.innerHTML=q?'<div>«<span></span>» غير موجود في القاموس ولا الشخصيات ولا المصطلحات.</div><button type="button">أضفه للقاموس</button>':'<div>القاموس فارغ. أضف اسماً، أو استخرج الأسماء من الفصول.</div><button type="button">اسم جديد</button>';
+    if(q)d.querySelector('span').textContent=q;
+    d.querySelector('button').onclick=()=>{const ar=/[ء-ي]/.test(q);gsOpen={isNew:true,src:ar?'':q,ar:ar?q:''};renderGlossList()};
+    E.appendChild(d);return}
+  L.slice(0,gsLimit).forEach(r=>{
+    if(gsOpen&&!gsOpen.isNew&&gsOpen.key===(r.g?'g:'+r.src:'x:'+r.ar)){R.appendChild(gsEditor(r));return}
+    const b=document.createElement('button');b.type='button';b.className='gr';
+    b.innerHTML='<span class="gm"><span class="ga"><b></b></span>'+(r.mean?'<span class="gmn"></span>':'')+'</span><bdi class="gs"></bdi>';
+    lvMark(b.querySelector('.ga b'),r.ar,q);
+    r.tags.forEach(t=>{const i2=document.createElement('i');i2.className='gtag '+t;i2.textContent=GS_TAG[t];b.querySelector('.ga').appendChild(i2)});
+    if(r.mean)b.querySelector('.gmn').textContent='المعنى: '+r.mean;
+    const gs=b.querySelector('.gs');if(r.src)gs.textContent=r.src;else{gs.textContent='بلا أصل';gs.classList.add('none')}
+    b.onclick=()=>{gsOpen={key:r.g?'g:'+r.src:'x:'+r.ar};renderGlossList()};
+    R.appendChild(b)});
+  if(L.length>gsLimit){const mo=document.createElement('button');mo.type='button';mo.className='gsmore';mo.textContent=`اعرض ${Math.min(80,L.length-gsLimit)} أخرى من ${L.length-gsLimit}`;mo.onclick=()=>{gsLimit+=80;renderGlossList()};R.appendChild(mo)}
+  const ed=R.querySelector('.ged input');if(ed&&gsOpen&&!gsOpen.focused){gsOpen.focused=true;setTimeout(()=>{(gsOpen&&gsOpen.isNew&&!gsOpen.src?R.querySelector('.ged input.zh'):R.querySelector('.ged input.ar')).focus();},60)}
+}
+function gsEditor(r){
+  const d=document.createElement('div');d.className='ged';const isNew=!r;
+  d.innerHTML='<div class="gin"><label>الأصل<input class="zh" dir="ltr" autocomplete="off" placeholder="林风"></label><label>الترجمة<input class="ar" dir="rtl" autocomplete="off" placeholder="لين فنغ"></label></div><div class="gnote"></div><div class="gbt"><button type="button" class="ok">حفظ</button><button type="button" class="more">المزيد</button>'+(r&&r.g?'<button type="button" class="del">حذف</button>':'')+'<button type="button" class="no">إلغاء</button></div>';
+  const zh=d.querySelector('.zh'),ar=d.querySelector('.ar');zh.value=r?r.src:(gsOpen.src||'');ar.value=r?r.ar:(gsOpen.ar||'');
+  d.querySelector('.gnote').textContent=isNew?'يُضاف للقاموس، وتُترجم به الفصول القادمة.':r.g?'تغيير الترجمة يبدّلها في كل الفصول المترجمة والشخصيات والمصطلحات.':'هذا الاسم في '+(r.tags.includes('c')?'الشخصيات':'المصطلحات')+' فقط؛ أضف أصله ليُحفظ في القاموس أيضاً.';
+  const go=()=>gsCommit(r,zh.value,ar.value);
+  d.querySelector('.ok').onclick=go;[zh,ar].forEach(x=>x.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}if(e.key==='Escape'){gsOpen=null;renderGlossList()}}));
+  d.querySelector('.no').onclick=()=>{gsOpen=null;renderGlossList()};
+  d.querySelector('.more').onclick=()=>{const nm=ar.value.trim()||(r&&r.ar)||'',sr=zh.value.trim()||(r&&r.src)||'';gsOpen=null;gsEdit(r?r.ar:nm,sr);if(r&&nm&&nm!==r.ar){$('#adName').value=nm;adCheck(false)}};
+  const del=d.querySelector('.del');if(del)del.onclick=()=>{if(del.dataset.arm!=='1'){del.dataset.arm='1';del.textContent='اضغط للتأكيد';return}
+    const g=parseGloss((meta.novels[curNovel]||{}).glossary);g.delete(r.src);const t=[...g].map(([a,b])=>a+' = '+b).join('\n');saveGlossText(t,false);$('#gsText').value=t;gsOpen=null;renderGlossList();renderNovel();toast('حُذف «'+r.ar+'» من القاموس')};
+  return d}
+function gsCommit(r,src,ar){
+  src=String(src||'').trim();ar=String(ar||'').trim();
+  if(!ar){toast('اكتب الترجمة العربية');return}
+  if(!src){if(r&&!r.g&&ar!==r.ar){const rr=renameAll(curNovel,r.ar,ar);gsOpen=null;renderGlossList();renderNovel();toast('تم الحفظ'+renMsg(rr),rr.tot?6000:undefined);return}
+    toast('اكتب الاسم الأصلي ليُحفظ في القاموس');return}
+  const m=meta.novels[curNovel]||{},g=parseGloss(m.glossary),out=[];let placed=false;
+  if(!r||!r.g){const ex=g.get(src);if(ex&&!r&&ex!==ar&&!confirm(`«${src}» موجود بترجمة «${ex}». تستبدلها بـ«${ar}»؟`))return}
+  g.forEach((v,k)=>{if(r&&r.g&&k===r.src){out.push([src,ar]);placed=true}else if(k===src){if(!placed){out.push([src,ar]);placed=true}}else out.push([k,v])});
+  if(!placed)out.push([src,ar]);
+  const oldAr=r?r.ar:(g.get(src)||'');
+  const t=out.map(([a,b])=>a+' = '+b).join('\n');saveGlossText(t,false);$('#gsText').value=t;
+  let rr={tot:0,nch:0};if(oldAr&&oldAr!==ar)rr=renameAll(curNovel,oldAr,ar,src);
+  gsOpen=null;renderGlossList();renderNovel();
+  toast((r?'تم الحفظ':'أُضيف «'+ar+'» للقاموس')+renMsg(rr),rr.tot?6000:undefined);
+}
+$('#gsNew').onclick=()=>{const q=$('#gsQ').value.trim(),a=/[ء-ي]/.test(q);gsOpen={isNew:true,src:q&&!a?q:'',ar:q&&a?q:''};$('#glossSheet .scroll').scrollTop=0;renderGlossList()};
+function gsFind(){renderGlossList()}
+function gsFindOld(){
   const q=$('#gsQ').value.trim(),H=$('#gsHits');if(!q){H.hidden=true;H.innerHTML='';return}
   const m=meta.novels[curNovel]||{},k=lvNorm(q),hit=t=>!!t&&lvNorm(t).includes(k),rows=new Map();
   const put=(name,src,where,extra)=>{const key=name||src;const r=rows.get(key)||{name,src,where:[],extra:''};if(!r.where.includes(where))r.where.push(where);if(src&&!r.src)r.src=src;if(extra&&!r.extra)r.extra=extra;rows.set(key,r)};
@@ -6684,7 +6820,7 @@ function gsFind(){
     b.querySelector('small').textContent=[r.src&&('الأصل '+r.src),r.where.join(' و'),r.extra].filter(Boolean).join(' · ');
     b.onclick=()=>gsEdit(r.name,r.src);H.appendChild(b)});
 }
-let gsT=null;$('#gsQ').addEventListener('input',()=>{clearTimeout(gsT);gsT=setTimeout(gsFind,150)});
+let gsT=null;$('#gsQ').addEventListener('input',()=>{clearTimeout(gsT);gsT=setTimeout(()=>{gsLimit=80;gsOpen=null;renderGlossList()},150)});
 function gsEdit(name,src){
   // unsaved typing in the dictionary box is kept before switching to the editor
   const t=$('#gsText').value.trim();if(t!==((meta.novels[curNovel]||{}).glossary||'').trim())saveGlossText(t,true);
@@ -6702,14 +6838,14 @@ function saveGlossText(t,ren){const m0=meta.novels[curNovel]||{},a=parseGloss(m0
   const del=new Set(m0.glossDel||[]);a.forEach((v,k)=>{if(!b.has(k))del.add(k)});b.forEach((v,k)=>del.delete(k));
   meta.novels[curNovel]=Object.assign({},m0,{glossary:t.slice(0,60000),glossDel:[...del].slice(-800)});saveMeta();
   let tot=0,nch=0;changes.forEach(([o,n])=>{const r=renameAll(curNovel,o,n);tot+=r.tot;nch+=r.nch});return {tot,nch}}
-$('#gsSave').onclick=()=>{const r=saveGlossText($('#gsText').value.trim(),true)||{tot:0};hideSheet();renderNovel();toast('تم حفظ القاموس'+renMsg(r),r.tot?6000:undefined)};
+$('#gsSave').onclick=()=>{const r=saveGlossText($('#gsText').value.trim(),true)||{tot:0};$('#gsTextBox').open=false;renderGlossList();renderNovel();toast('تم حفظ القاموس'+renMsg(r),r.tot?6000:undefined)};
 $('#gsAdd').onclick=()=>{
   const picked=[...document.querySelectorAll('#gsList input')].filter(c=>c.checked).map(c=>gsSugg[+c.dataset.i]);
   const cur=parseGloss($('#gsText').value);
   picked.forEach(s=>{if(!cur.has(s.src))cur.set(s.src,s.ar)});
   const t=[...cur].map(([a,b])=>a+' = '+b).join('\n');
   $('#gsText').value=t;saveGlossText(t);
-  gsSugg=[];meta.novels[curNovel].glossSuggest=[];saveMeta();renderSugg();renderNovel();
+  gsSugg=[];meta.novels[curNovel].glossSuggest=[];saveMeta();renderSugg();renderNovel();renderGlossList();
   toast(`أُضيف ${picked.length} اسم للقاموس`);
 };
 $('#gsSkip').onclick=()=>{gsSugg=[];meta.novels[curNovel]=Object.assign({},meta.novels[curNovel]||{},{glossSuggest:[]});saveMeta();renderSugg();renderNovel()};
