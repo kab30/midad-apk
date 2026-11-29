@@ -2562,6 +2562,7 @@ input[type=range]{width:100%;accent-color:var(--plasma)}
     </div>
     <button type="button" class="redo" id="frBtn">بحث واستبدال في الرواية</button>
     <button type="button" class="redo" id="markReadBtn">علّم الفصل كمقروء</button>
+    <button type="button" class="redo" id="glossNowBtn">طبّق قاموس الأسماء على هذا الفصل</button>
     <button type="button" class="redo" id="proofBtn">دقّق هذا الفصل بالمدقق الذكي</button>
     <button type="button" class="redo" id="reviewBtn">راجع الأسماء مع القاموس</button>
     <button type="button" class="redo" id="redoBtn">أعد ترجمة الفصل كاملاً</button>
@@ -7732,6 +7733,7 @@ async function proofChapter(ch,sample,opts={}){
 5) الأرقام والمبالغ: 万 = عشرة آلاف، 亿 = مئة مليون، 10亿 = مليار؛ تحقّق من كل رقم ومبلغ ووحدة.
 6) قواعد الترجمة أدناه، ومنها: الحوار بين " " فقط، ولا تُستعمل كلمة إله أو آلهة أو يا إلهي.
 لا تقترح تحسينات أسلوبية أو ذوقية، ولا تعِد صياغة جملة صحيحة. صحّح الأخطاء فقط.
+الاسم المكتوب بالصيغة المعتمدة مع تغيير نحوي فقط (أل التعريف، الجمع، المثنى، التأنيث، ياء النسبة) صحيح ولا يُغيَّر؛ ولا تحذف «ال» ولا تحوّل الجمع إلى مفرد لتطابق القاموس.
 
 قواعد الترجمة:
 ${trRules()}
@@ -7760,6 +7762,7 @@ ${parts[i].join('\n')}
     if(find.length<2||!rp.trim()||find===rp||!t.includes(find))continue;
     if(/[\u3400-\u9fff]/.test(rp)||rp.length>find.length*3+300)continue;
     if(/\n/.test(rp)&&!/\n/.test(find))continue;
+    if(/اسم|مصطلح/.test(type)&&gramSame(find,rp))continue;
     const all=/اسم|مصطلح/.test(type),cnt=all?t.split(find).length-1:1;
     t=all?safeSwap(t,find,rp):t.replace(find,()=>rp);
     done.push({find,rep:rp,type,why:String(f.why||'').slice(0,160),cnt,all});
@@ -7799,17 +7802,25 @@ async function proofNow(ch){
   catch(e){proofing=null;renderPill();toast(TR_ERR[e&&e.code]||'تعذّر التدقيق، حاول مرة أخرى')}
 }
 /* replaces every "found" with "ar" without touching places that already read "ar" (so "لين" → "لين فنغ" never makes "لين فنغ فنغ") */
+/* "المبارز الغامض" and "مبارز غامض", "مستخدمي" and "مستخدم", "النخبوية" and "نخبوي" are the same name in a different grammatical form, not a mistake */
+function gramStem(w){return w.replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/^[وفبلك]?(ال|لل)/,'').replace(/(يات|ية|ين|ون|ات|ان|ي|ة|ه)$/,'')}
+function gramSame(a,b){const A=String(a).trim().split(/\s+/),B=String(b).trim().split(/\s+/);if(A.length!==B.length)return false;return A.every((w,i)=>{const x=gramStem(w),y=gramStem(B[i]);return x.length>1&&x===y})}
 function safeSwap(t,found,ar){if(!found||found===ar)return t;const keep=[];
   if(ar.includes(found)){t=t.split(ar).join('\uE000');keep.push(ar)}
   t=t.split(found).join(ar);if(keep.length)t=t.split('\uE000').join(ar);return t}
 /* names renamed before: the old spellings are swapped for the new ones in a freshly translated chapter, no AI needed */
+const AL_CLS={'ا':'[اأإآ]','أ':'[اأإآ]','إ':'[اأإآ]','آ':'[اأإآ]','ي':'[يى]','ى':'[يى]','ة':'[ةه]','ه':'[ةه]'};
+function aliasRe(o){const ch=[...o.replace(/[\s\u064B-\u0652\u0640]/g,'')];if(ch.length<3)return null;
+  const body=ch.map(c=>AL_CLS[c]||c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('[\\s\\u064B-\\u0652\\u0640]*');
+  return new RegExp('(^|[^\\u0621-\\u064A])([وفبلك]?)('+body+')(?![\\u0621-\\u064A])','g')}
 function applyAliases(novel,t){const al=(meta.novels[novel]||{}).aliases||{};let n=0;
-  Object.entries(al).forEach(([o,nw])=>{if(!o||!nw||o===nw||o.length<2||!t.includes(o))return;const re=frRegex(o,true);const k=frCount(t,re);if(!k)return;re.lastIndex=0;
-    const keep=nw.includes(o);if(keep)t=t.split(nw).join('\uE001');re.lastIndex=0;t=t.replace(re,(m0,a,b)=>a+b+nw);if(keep)t=t.split('\uE001').join(nw);n+=k});
+  Object.entries(al).forEach(([o,nw])=>{if(!o||!nw||o===nw||o.length<2)return;const re=aliasRe(o);if(!re)return;
+    const keep='\uE001';const prot=nw.length>2&&t.includes(nw);if(prot)t=t.split(nw).join(keep);
+    t=t.replace(re,(m0,a,b)=>{n++;return a+b+nw});if(prot)t=t.split(keep).join(nw)});
   return {t,n}}
 function addAlias(novel,o,nw){if(!o||!nw||o===nw)return;const m=meta.novels[novel]=meta.novels[novel]||{};const al=Object.assign({},m.aliases||{});
   delete al[nw];Object.keys(al).forEach(k=>{if(al[k]===o)al[k]=nw});al[o]=nw;const ks=Object.keys(al);if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>delete al[k]);m.aliases=al}
-async function reviewChapter(ch,manual,auto){
+async function reviewChapter(ch,manual,auto,ret){
   const gl=parseGloss((meta.novels[nv(ch)]||{}).glossary);
   if(!gl.size){if(manual)toast('أضف أسماء لقاموس الرواية أولاً');return}
   const text=ch.text||'',src=ch.src||'';
@@ -7820,13 +7831,14 @@ async function reviewChapter(ch,manual,auto){
   const cand=[...gl].filter(([s,a])=>{if(!a)return false;if(!src)return !text.includes(a);
     let n=cnt(src,s);if(!n)return false;longer.forEach(k=>{if(k!==s&&k.length>s.length&&k.includes(s))n-=cnt(src,k)});
     return n>0&&cnt(text,a)<n});
-  if(!cand.length){ch.review={issues:[],at:Date.now()};saveChapterField(ch,{review:ch.review});if(manual){toast('الأسماء مطابقة للقاموس');if(current&&current.id===ch.id)renderReview()}return}
-  const sample=await getSample();if(!sample){if(manual)toast('المراجعة غير متاحة في هذا العرض');return}
+  if(!cand.length){ch.review={issues:[],at:Date.now()};saveChapterField(ch,{review:ch.review});if(ret)return 0;if(manual){toast('الأسماء مطابقة للقاموس');if(current&&current.id===ch.id)renderReview()}return}
+  const sample=await getSample();if(!sample){if(manual)toast('المراجعة غير متاحة في هذا العرض');return ret?null:undefined}
   if(manual)toast('Gemini يراجع الأسماء…');
   try{
     const prompt=`هذه ترجمة عربية لفصل من رواية، وهذه أسماء من قاموس الرواية مع ترجمتها المعتمدة.
-لكل اسم، ابحث في الترجمة عن الطريقة التي كُتب بها فعلاً إن كانت مختلفة عن المعتمدة (مثلاً تهجئة أخرى أو ترجمة بالمعنى).
-أعد فقط مصفوفة JSON: [{"src":"الاسم الأصلي","found":"الصيغة كما وردت في الترجمة حرفياً"}]. إذا لم يرد الاسم في الترجمة أو كُتب بالصيغة المعتمدة فلا تضعه. اكتب found حرفياً كما هو في النص.
+لكل اسم، ابحث في الترجمة عن الطريقة التي كُتب بها فعلاً إن كانت مختلفة عن المعتمدة: تهجئة أخرى، أو نقل صوتي للنطق الصيني بدل الترجمة المعتمدة (مثل «فنغ يون وو هوي» بدل «الريح والسحاب الذي لا يُدمَّر»)، أو ترجمة بالمعنى بدل النقل الصوتي المعتمد، أو جزء من الاسم فقط.
+أعد فقط مصفوفة JSON: [{"src":"الاسم الأصلي","found":"الصيغة كما وردت في الترجمة حرفياً"}]. اكتب found حرفياً كما هو في النص، وضع كل صيغة مختلفة وردت (قد يكون للاسم الواحد أكثر من صيغة).
+لا تضع الاسم إذا كُتب بالصيغة المعتمدة نفسها ولو تغيّرت صيغته النحوية فقط (أل التعريف، الجمع، المثنى، التأنيث، ياء النسبة، حروف الجر الملتصقة)؛ هذا ليس خطأ.
 
 الأسماء:
 ${cand.slice(0,80).map(([s,a])=>`${s} = ${a}`).join('\n')}
@@ -7836,22 +7848,25 @@ ${cand.slice(0,80).map(([s,a])=>`${s} = ${a}`).join('\n')}
 ${text.slice(0,30000)}
 >>>`;
     const arr=await sample.json(prompt,{modelTier:'default',cache:false});trackUse('review',0);
+    const vals=new Set(gl.values());
     const issues=(Array.isArray(arr)?arr:[]).map(x=>({src:String(x&&x.src||'').trim(),found:String(x&&x.found||'').trim()}))
-      .filter(x=>gl.has(x.src)&&x.found&&x.found!==gl.get(x.src)&&text.includes(x.found)&&x.found.length<=60&&x.found.length>1)
+      .filter(x=>gl.has(x.src)&&x.found&&x.found!==gl.get(x.src)&&text.includes(x.found)&&x.found.length<=60&&x.found.length>1&&!vals.has(x.found)&&!gramSame(x.found,gl.get(x.src)))
       .map(x=>({src:x.src,ar:gl.get(x.src),found:x.found,count:text.split(x.found).length-1}));
     if(auto&&issues.length){
       // with the proofreader on, leftover names are fixed directly and listed with its changes (one box, nothing to approve)
       let t=ch.text;const pf=ch.proof||{at:Date.now(),fixes:[]};
-      issues.forEach(x=>{if(!t.includes(x.found))return;t=safeSwap(t,x.found,x.ar);pf.fixes.push({find:x.found,rep:x.ar,type:'اسم',why:'حسب القاموس ('+x.src+')',cnt:x.count,all:true})});
+      let nf=0;issues.forEach(x=>{if(!t.includes(x.found))return;t=safeSwap(t,x.found,x.ar);nf+=x.count;if(x.found.length>=4)addAlias(nv(ch),x.found,x.ar);pf.fixes.push({find:x.found,rep:x.ar,type:'اسم',why:'حسب القاموس ('+x.src+')',cnt:x.count,all:true})});
       ch.text=t;ch.proof=pf;ch.review={issues:[],at:Date.now()};persistLocal();
       if(col&&!ch.pending)col.doc(ch.id).update({text:ch.text,proof:ch.proof,review:ch.review}).catch(()=>{});
+      saveMeta();
       if(current&&current.id===ch.id){const pi=firstVisibleIdx();openReader(ch.id,{keepTts:tts.on,para:pi})}
-      return}
+      return ret?nf:undefined}
+    if(ret){ch.review={issues:[],at:Date.now()};saveChapterField(ch,{review:ch.review});return 0}
     ch.review={issues,at:Date.now()};saveChapterField(ch,{review:ch.review});
     if(current&&current.id===ch.id)renderReview();
     if(issues.length)toast(`المراجعة: ${issues.length} اسم مختلف عن القاموس في «${ch.title}»`);
     else if(manual)toast('الأسماء مطابقة للقاموس');
-  }catch(e){if(manual)toast(TR_ERR[e&&e.code]||'تعذّرت المراجعة، حاول مرة أخرى')}
+  }catch(e){if(manual)toast(TR_ERR[e&&e.code]||'تعذّرت المراجعة، حاول مرة أخرى');if(ret)return null}
 }
 function saveChapterField(ch,fields){persistLocal();if(col&&!ch.pending){if('rate' in fields||'note' in fields)fields=Object.assign({},fields,{rAt:Date.now()});col.doc(ch.id).update(fields).catch(()=>{})}}
 function renderReview(){
@@ -7876,6 +7891,19 @@ function renderReview(){
   const n=box.querySelector('#revNone');if(n)n.onclick=()=>skip(iss.slice());
 }
 $('#proofBtn').onclick=()=>{if(!current||current.sample)return;hideSheet();proofNow(current)};
+$('#glossNowBtn').onclick=()=>{if(!current||current.sample)return;hideSheet();glossNow(current)};
+/* button: every dictionary name in this chapter is checked and the different spellings are replaced, every occurrence */
+async function glossNow(ch){
+  const n=nv(ch),gl=parseGloss((meta.novels[n]||{}).glossary);
+  if(!gl.size){toast('قاموس هذه الرواية فارغ');return}
+  const ap=applyAliases(n,ch.text||'');let fixed=ap.n;
+  if(ap.n){ch.text=ap.t;ch.title=applyAliases(n,ch.title||'').t;persistLocal();if(col&&!ch.pending)col.doc(ch.id).update({text:ch.text,title:ch.title}).catch(()=>{})}
+  toast('يراجع أسماء الفصل مع القاموس…',4000);
+  const r=await reviewChapter(ch,false,true,true);
+  if(r==null){if(fixed){const pi=firstVisibleIdx();openReader(ch.id,{keepTts:tts.on,para:pi})}toast(fixed?`صُحّح ${fixed} موضع حسب القاموس`:'تعذّرت المراجعة الآن، حاول مرة أخرى');return}
+  fixed+=r;if(ap.n&&!r&&current&&current.id===ch.id){const pi=firstVisibleIdx();openReader(ch.id,{keepTts:tts.on,para:pi})}
+  toast(fixed?`صُحّح ${fixed} ${fixed===1?'موضع':'مواضع'} حسب القاموس`:'كل أسماء الفصل مطابقة للقاموس',5000);
+}
 $('#reviewBtn').onclick=()=>{if(!current||current.sample)return;hideSheet();reviewChapter(current,true)};
 
 /* add-sheet: quality tier + review toggle + style info */
