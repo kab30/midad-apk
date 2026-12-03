@@ -2854,7 +2854,7 @@ function rawPrune(){
   if(col)ids.forEach(id=>col.doc(id).delete({quiet:true}).catch(()=>{}));
   return ids.size;
 }
-const rawsOf=novel=>raws.filter(r=>r.novel===novel).sort((a,b)=>a.num-b.num);
+const rawsOf=novel=>raws.filter(r=>r.novel===novel&&r.num!=null).sort((a,b)=>a.num-b.num);
 function saveCoversLocal(){LS.set('midad.covers',covers)}
 /* novel info is one shared document. Each novel carries the time it was last changed (_u) and deleted names leave a
    tombstone (gone), so a phone holding an older copy merges instead of overwriting (no lost edits, no novels coming back). */
@@ -2881,6 +2881,7 @@ async function pushMeta(){
   await Promise.all([
     ...todo.map(([n,o])=>col.doc(NOV+n).set(Object.assign({kind:'novel'},o),{quiet:true}).then(()=>{sentU[n]=o._u||0;delete sentGone[n]}).catch(()=>{ok=false})),
   ]);
+  Object.keys(meta.gone||{}).forEach(n=>{if(meta.novels[n]||sentGone[n])return;col.doc(NOV+n).delete({quiet:true}).then(()=>{sentGone[n]=Date.now();LS.set('midad.sentGone',sentGone)}).catch(()=>{})});
   LS.set('midad.sentU',sentU);
   // the old single-document copy of the novels is dropped only after every row was confirmed
   if(!ok){setTimeout(pushMeta,5000);return}
@@ -3031,7 +3032,8 @@ function localCol(){
     doc(id){return {id,
       async get(){const v=await ltx('readonly',st=>lreq(st.get(id)));return {id,exists:v!==undefined,data:()=>v===undefined?undefined:clean(v)}},
       async set(v,o){await ltx('readwrite',st=>lreq(st.put(clean(v),id)));if(!(o&&o.quiet))notify()},
-      async update(p,o){await ltx('readwrite',async st=>{const x=await lreq(st.get(id));await lreq(st.put(Object.assign({},x||{},clean(p)),id))});if(!(o&&o.quiet))notify()},
+      // a doc this device doesn't hold (a raw chapter kept only in the account) is never written as a partial copy: that copy would replace the full one
+      async update(p,o){let miss=false;await ltx('readwrite',async st=>{const x=await lreq(st.get(id));if(x===undefined){miss=true;return}await lreq(st.put(Object.assign({},x,clean(p)),id))});if(miss)return 'missing';if(!(o&&o.quiet))notify()},
       async delete(o){await ltx('readwrite',st=>lreq(st.delete(id)));if(!(o&&o.quiet))notify()}}}};
   return localColObj;
 }
@@ -8748,19 +8750,27 @@ async function sbSqlRaw(query){
 function sbWrap(ref){
   return {get:(...a)=>ref.get(...a),onSnapshot:(...a)=>ref.onSnapshot(...a),
     doc(id){const d=ref.doc(id);return {id,get:(...a)=>d.get(...a),
-      set:(v,o)=>{const r=d.set(v,o);r.then(()=>sbPush(id),()=>{});return r},update:(v,o)=>{const r=d.update(v,o);r.then(()=>sbPush(id),()=>{});return r},delete:o=>{const r=d.delete(o);r.then(()=>sbPush(id),()=>{});return r}}}};
+      set:(v,o)=>{const r=d.set(v,o);r.then(()=>sbPush(id),()=>{});return r},update:(v,o)=>{const r=d.update(v,o);r.then(x=>{if(x==='missing')sbPatch(id,v);else sbPush(id)},()=>{});return r},delete:o=>{const r=d.delete(o);r.then(()=>sbPush(id),()=>{});return r}}}};
 }
 // the queue keeps only ids (saved on the device, so a reload never loses it); the current document is read when it is sent,
 // so every row in Supabase is always a complete copy, never a partial update
 function sbSaveQ(){LS.set('midad.sbQ:'+sbUid(),[...sb.q.keys()])}
+/* changes some fields of a doc that lives only in the account: the account copy keeps everything else */
+function sbPatch(id,fields){
+  if(!sbUid())return;sb.pq=sb.pq||new Map();sb.pq.set(id,Object.assign({},sb.pq.get(id)||{},JSON.parse(JSON.stringify(fields))));
+  clearTimeout(sb.timer);sb.timer=setTimeout(sbFlush,400);
+}
 function sbPush(id){
   if(!sbUid())return;
   sb.q.set(id,1);sbSaveQ();clearTimeout(sb.timer);sb.timer=setTimeout(sbFlush,400);renderSb();
 }
 async function sbFlush(){
-  if(sb.busy||!sb.q.size||!sbUid()||!sbRaw)return;
+  if(sb.busy||!(sb.q.size||(sb.pq&&sb.pq.size))||!sbUid()||!sbRaw)return;
   sb.busy=true;const uid=sbUid();sb.lim=sb.lim||60000;sb.skipped=sb.skipped||[];
   try{
+    if(sb.pq&&sb.pq.size){const P=[...sb.pq];sb.pq.clear();
+      try{await sbSql(P.map(([id,f])=>`update public.docs set data=coalesce(data,'{}'::jsonb)||${sbq(JSON.stringify(f).replace(/\\u0000/g,''))}::jsonb, updated_at=now() where user_id='${uid}' and id=${sbq(id)} and deleted=false`).join(';\n')+';\nselect 1 as ok')}
+      catch(e){P.forEach(([id,f])=>sb.pq.set(id,Object.assign({},f,sb.pq.get(id)||{})));throw e}}
     while(sb.q.size){
       let stm=[],size=0,ids=[],sent=[];
       for(const id of sb.q.keys()){

@@ -29,7 +29,8 @@
         async get(){const v=await tx('readonly',s=>req(s.get(key)));return {id,exists:v!==undefined,data:()=>v===undefined?undefined:clean(v)}},
         // quiet: a small write the app already holds in memory (reading progress, daily stats) is saved and sent without re-reading the whole library
         async set(v,o){await tx('readwrite',s=>req(s.put(clean(v),key)));if(!(o&&o.quiet))notify();cloud.queue(pre,id)},
-        async update(p,o){await tx('readwrite',async s=>{const x=await req(s.get(key));await req(s.put(Object.assign({},x||{},clean(p)),key))});if(!(o&&o.quiet))notify();cloud.queue(pre,id)},
+        // a doc this phone doesn't hold is never written as a partial copy (it would replace the full one in the account): only the changed fields are merged there
+        async update(p,o){let miss=false;await tx('readwrite',async s=>{const x=await req(s.get(key));if(x===undefined){miss=true;return}await req(s.put(Object.assign({},x,clean(p)),key))});if(miss){cloud.patch(pre,id,clean(p));return 'missing'}if(!(o&&o.quiet))notify();cloud.queue(pre,id)},
         async delete(o){await tx('readwrite',s=>req(s.delete(key)));if(!(o&&o.quiet))notify();cloud.queue(pre,id)}
       }}
     };
@@ -77,6 +78,11 @@
     }
     const local=id=>tx('readonly',s=>req(s.get(PRE+id)));
     let timer=null;
+    async function patch(pre,id,f){
+      if(pre!==PRE||!ses)return;
+      try{const rows=await rest('docs?select=data&deleted=eq.false&id=eq.'+encodeURIComponent(id))||[];const d=rows[0]&&rows[0].data;if(!d)return;
+        await sendRows([{user_id:ses.uid,id,data:Object.assign({},d,f),deleted:false}])}catch(e){}
+    }
     function queue(pre,id){if(pre!==PRE||!ses||applying.has(id))return;q.add(id);saveQ();clearTimeout(timer);timer=setTimeout(flush,400);emit()}
     const applying=new Set();
     const refused=new Set(LSG('midad.sbRefused',[]));
@@ -128,6 +134,8 @@
             // chapter groups (progress, rating and note, marks): the newer group wins, field by field
             const cur=await req(s.get(PRE+r.id));
             if(cur!==undefined&&deq(cur,r.data))continue; // already here (often this phone's own save coming back): nothing to reload
+            // a copy in the account that lost its content (only a name left, no text, no number) never replaces the full one here: the full one is sent back
+            if(cur&&cur.text&&r.data&&!r.data.text&&r.data.num==null&&cur.num!=null){back.push(r.id);continue}
             const mg=cur?chapMerge(cur,r.data):null;
             if(mg){s.put(mg.doc,PRE+r.id);if(mg.back)back.push(r.id)}
             else s.put(r.data,PRE+r.id);got++}});
@@ -203,7 +211,7 @@
     setInterval(()=>{if(ses&&!document.hidden)mirror()},5*60000);
     document.addEventListener('visibilitychange',()=>{if(ses&&!document.hidden){flush();setTimeout(pull,500);if(Date.now()-mirrorAt>60000)setTimeout(mirror,2500)}});
     if(ses)setTimeout(async()=>{await flush();await pull();mirror()},2500);
-    return {queue,flush,pull,mirror,link,unlink,notify,refetchRaws,canNotify:()=>!!BR,notifyOn:()=>!!LSG('midad.notify',false),onChange:f=>listeners.add(f),
+    return {queue,patch,flush,pull,mirror,link,unlink,notify,refetchRaws,canNotify:()=>!!BR,notifyOn:()=>!!LSG('midad.notify',false),onChange:f=>listeners.add(f),
       state:()=>({linked:!!ses,email:ses&&ses.email,pending:q.size,busy:st.busy,pulling:st.pulling,err:st.err,lastAt:st.lastAt})};
   })();
   window.midadCloud=cloud;
