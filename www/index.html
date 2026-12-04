@@ -3160,9 +3160,11 @@ window.__midadBack=()=>{
 function clean(l){return l.replace(/\*\*|__/g,'').replace(/^\s*#{1,6}\s*/,'').replace(/^\s*>\s?/,'').replace(/‏|‎/g,'').trim()}
 const ORD={'الأول':1,'الاول':1,'الثاني':2,'الثالث':3,'الرابع':4,'الخامس':5,'السادس':6,'السابع':7,'الثامن':8,'التاسع':9,'العاشر':10,
  'الحادي عشر':11,'الثاني عشر':12,'الثالث عشر':13,'الرابع عشر':14,'الخامس عشر':15,'السادس عشر':16,'السابع عشر':17,'الثامن عشر':18,'التاسع عشر':19,'العشرون':20};
-const CN={'零':0,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
-function cnNum(s){let t=0,cur=0;for(const ch of s){if(ch in CN)cur=CN[ch];else if(ch==='十'){t+=(cur||1)*10;cur=0}else if(ch==='百'){t+=(cur||1)*100;cur=0}else if(ch==='千'){t+=(cur||1)*1000;cur=0}}return t+cur}
+const CN={'零':0,'〇':0,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+function cnNum(s){if(/^[零〇一二两三四五六七八九]{2,}$/.test(s))return +[...s].map(c=>CN[c]).join(''); // 一九七 = 197
+  let t=0,cur=0;for(const ch of s){if(ch in CN)cur=CN[ch];else if(ch==='十'){t+=(cur||1)*10;cur=0}else if(ch==='百'){t+=(cur||1)*100;cur=0}else if(ch==='千'){t+=(cur||1)*1000;cur=0}}return t+cur}
 const HEAD=/^(?:الفصل|فصل|chapter|ch\.?|第)\s*/i;
+const ZH_H=/^\s*第\s*([0-9０-９]+|[零〇一二两三四五六七八九十百千]+)(?:\s*[章节節]|[回话話]|(?=[\s:：、.．\-–—]|$))/;
 /* chapter numbers written as Arabic words: الحادي والعشرون، المائة والخامس، ثلاثمائة… */
 const AR_U={'الأول':1,'الاول':1,'أول':1,'الحادي':1,'حادي':1,'واحد':1,'الواحد':1,'الثاني':2,'ثاني':2,'اثنان':2,'اثنين':2,'الثالث':3,'ثالث':3,'ثلاثة':3,'ثلاث':3,'الرابع':4,'رابع':4,'أربعة':4,'اربعة':4,'أربع':4,'اربع':4,'الخامس':5,'خامس':5,'خمسة':5,'خمس':5,'السادس':6,'سادس':6,'ستة':6,'ست':6,'السابع':7,'سابع':7,'سبعة':7,'سبع':7,'الثامن':8,'ثامن':8,'ثمانية':8,'ثماني':8,'ثمان':8,'التاسع':9,'تاسع':9,'تسعة':9,'تسع':9};
 const AR_T={'العاشر':10,'عاشر':10,'عشرة':10,'العشرون':20,'عشرون':20,'عشرين':20,'العشرين':20,'الثلاثون':30,'ثلاثون':30,'ثلاثين':30,'الثلاثين':30,'الأربعون':40,'الاربعون':40,'أربعون':40,'أربعين':40,'اربعين':40,'الأربعين':40,'الخمسون':50,'خمسون':50,'خمسين':50,'الخمسين':50,'الستون':60,'ستون':60,'ستين':60,'الستين':60,'السبعون':70,'سبعون':70,'سبعين':70,'السبعين':70,'الثمانون':80,'ثمانون':80,'ثمانين':80,'الثمانين':80,'التسعون':90,'تسعون':90,'تسعين':90,'التسعين':90};
@@ -3195,7 +3197,7 @@ function enWordsNum(s){
 }
 function numOf(line){
   let m=line.match(/(?:الفصل|فصل|chapter|ch\.?)\s*(?:رقم\s*)?[#:.\-–]?\s*([0-9٠-٩]+)/i); if(m) return toNum(m[1]);
-  m=line.match(/第\s*([0-9]+|[零一二两三四五六七八九十百千]+)\s*[章节回]/); if(m) return /\d/.test(m[1])?+m[1]:cnNum(m[1]);
+  m=line.match(/第\s*([0-9]+|[零〇一二两三四五六七八九十百千]+)(?:\s*[章节節]|[回话話])/)||line.match(ZH_H); if(m){const d=m[1].replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));return /\d/.test(d)?+d:cnNum(d)}
   const w=line.replace(HEAD,'');
   const aw=arWordsNum(w);if(aw!=null)return aw;
   if(/^(chapter|ch\.?)/i.test(line)){const ew=enWordsNum(w);if(ew!=null)return ew}
@@ -3208,8 +3210,10 @@ function parse(raw){
   // look for the chapter heading in the first few lines (skips stray lines copied above it)
   for(let i=0;i<Math.min(4,lines.length);i++){
     const l=lines[i];if(l.length>160)continue;
-    if(HEAD.test(l)||/第.{1,8}[章节回]/.test(l)||(i===0&&numOf(l)!=null)){title=l;num=numOf(l);lines.splice(0,i+1);break}
+    if(HEAD.test(l)||/第.{1,8}[章节節回]/.test(l)||ZH_H.test(l)||(i===0&&numOf(l)!=null)){title=l;num=numOf(l);lines.splice(0,i+1);break}
   }
+  // the site's banner under the heading (《书名》·作者·分类·主角：…) is not part of the chapter
+  while(lines.length&&/^《[^》]{1,40}》\s*[·•]/.test(lines[0]))lines.shift();
   return {title,num,lines};
 }
 function nextNum(novel){const ns=chapters.filter(c=>(c.novel||'بدون اسم')===novel&&c.num!=null).map(c=>c.num);return ns.length?Math.max(...ns)+1:1}
@@ -3219,10 +3223,10 @@ function resolveChapter(raw,novel){
   if(!title)title='الفصل '+num;
   else if(auto)title='الفصل '+num+': '+title.replace(HEAD,'');
   // normalise "Chapter 12 - xxx" / "第12章 xxx" to the Arabic form
-  else if(!/^الفصل\s*[0-9٠-٩]/.test(title)){const rest=title.replace(/^(?:الفصل|فصل|chapter|ch\.?)\s*(?:[0-9٠-٩]+|\S+)?\s*[:：.\-–]?\s*/i,'').replace(/^第.{1,8}?[章节回]\s*[:：.\-–]?\s*/,'').replace(/^[#\[(]?\s*[0-9٠-٩]+\s*[\])]?\s*[:：.\-–]\s*/,'').trim();title='الفصل '+num+(rest?': '+rest:'')}
+  else if(!/^الفصل\s*[0-9٠-٩]/.test(title)){const rest=title.replace(/^(?:الفصل|فصل|chapter|ch\.?)\s*(?:[0-9٠-٩]+|\S+)?\s*[:：.\-–]?\s*/i,'').replace(/^第\s*(?:[0-9０-９]+|[零〇一二两三四五六七八九十百千]+)(?:\s*[章节節]|[回话話])\s*[:：.\-–]?\s*|^\s*第\s*(?:[0-9０-９]+|[零〇一二两三四五六七八九十百千]+)\s*(?=[\s:：、.．\-–—]|$)[:：、.．\-–—]?\s*/,'').replace(/^[#\[(]?\s*[0-9٠-٩]+\s*[\])]?\s*[:：.\-–]\s*/,'').trim();title='الفصل '+num+(rest?': '+rest:'')}
   return {title,num,auto,lines:p.lines};
 }
-function isHeading(l){return l.length<=160&&(HEAD.test(l)||/^第.{1,8}[章节回]/.test(l))&&numOf(l)!=null}
+function isHeading(l){return l.length<=160&&(HEAD.test(l)||/^第.{1,8}[章节節回]/.test(l)||ZH_H.test(l))&&numOf(l)!=null}
 /* split a paste holding several chapters at every "الفصل X" heading line */
 function splitChapters(raw,novel){
   const lines=raw.replace(/\r/g,'').split('\n').map(clean).filter(l=>l&&!/^[-*_=]{3,}$/.test(l));
