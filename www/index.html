@@ -3518,7 +3518,9 @@ function novelStats(name){
     min:nums.length?Math.min(...nums):null,max:nums.length?Math.max(...nums):null,gaps:gapsOf(nums).filter(n=>!hiddenGaps(name).has(n)),hiddenGaps:gapsOf(nums).filter(n=>hiddenGaps(name).has(n)),dups:dupsOf(nums),
     last:Math.max((meta.novels[name]||{}).created||0,...list.map(c=>c.createdAt||0))};
 }
-const kfmt=n=>n>999?(n/1000).toFixed(n>99999?0:1)+'k':String(n);
+// big counts in Arabic words: 2.4 مليون، 162 ألف (instead of 2405k)
+const kfmt=n=>{n=Math.round(+n||0);const a=Math.abs(n),f=(v,d)=>(+v.toFixed(d)).toLocaleString('en-US');
+  if(a>=1e9)return f(n/1e9,a>=1e10?0:1)+' مليار';if(a>=1e6)return f(n/1e6,a>=1e7?0:1)+' مليون';if(a>=1e4)return f(n/1e3,0)+' ألف';if(a>=1e3)return f(n/1e3,1)+' ألف';return String(n)};
 
 
 /* ---------- home extras (all local, no AI) ---------- */
