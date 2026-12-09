@@ -805,6 +805,13 @@ html[style*="--deck"] .pwtabs button[aria-pressed="true"]{border-color:var(--pla
 .gsnone button{margin-top:10px;min-height:40px;padding:0 16px;border-radius:12px;border:0;background:var(--plasma);color:var(--onacc,#fff);font:700 13px var(--ui);cursor:pointer}
 .opcard.gsext{padding:10px 12px;gap:10px}
 .opcard.gsext .opi{width:36px;height:36px}
+.rnlist{display:flex;flex-direction:column;gap:2px;padding-bottom:4px}
+.rnrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.rnrow:first-child{border-top:0}.rnrow.done{opacity:.55}
+.rnrow .rnt{flex:1;min-width:0;display:flex;flex-direction:column}.rnrow b{font:700 14px/1.5 var(--ui);color:var(--ink);overflow-wrap:anywhere}.rnrow small{font:12px var(--ui);color:var(--dim)}
+.rnrow button{flex:none;min-height:38px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 13px var(--ui);cursor:pointer}
+.rnrow .rnu{font:600 12px var(--ui);color:var(--dim)}
+.toast .tundo{margin-inline-start:12px;padding:4px 12px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:700 13px var(--ui);cursor:pointer;pointer-events:auto}
 .gstext{flex:none;border:1px solid var(--line);border-radius:16px;padding:0 14px;background:var(--deck)}
 .gstext summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font:600 14px var(--ui);color:var(--ink)}
 .gstext summary::-webkit-details-marker{display:none}
@@ -2374,6 +2381,10 @@ input[type=range]{width:100%;accent-color:var(--plasma)}
       <span class="opi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M19 15l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg></span>
       <span class="opt-t"><b id="gsExtractT">استخراج الأسماء من الفصول</b><small id="gsExtractS">يقرأ Gemini آخر فصول مترجمة ويقترح الأسماء وترجمتها</small></span>
     </button>
+    <details class="gstext" id="gsHist" hidden>
+      <summary>آخر تغييرات الأسماء <small>تراجع عن أي تغيير</small></summary>
+      <div class="rnlist" id="rnList"></div>
+    </details>
     <details class="gstext" id="gsTextBox">
       <summary>تعديل القاموس كنص <small>للصق قائمة كاملة دفعة واحدة</small></summary>
       <div class="fld">
@@ -4250,12 +4261,63 @@ function openManual(kind,item){
 function closeManual(){$('#manSheet').classList.remove('open');openSheet=manPrev}
 /* one rename, everywhere: every translated chapter of the novel (the one open too, every occurrence),
    the dictionary, characters, terms and cards; new chapters follow because they are translated with the dictionary */
+/* ---------- rename history: every rename of a name across the chapters can be undone ----------
+   the chapters as they were are kept on this device (last 15 renames); the dictionary, characters, terms and cards are switched back too */
+const RN_KEY='midad.renOps';
+const rnOps=()=>{try{return JSON.parse(localStorage.getItem(RN_KEY)||'[]')||[]}catch(e){return []}};
+const rnSave=L=>{try{localStorage.setItem(RN_KEY,JSON.stringify(L.slice(-15)))}catch(e){}};
+const rnSig=t=>{t=t||'';let h=0;for(let i=0;i<t.length;i+=7)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h};
+function renameChapters(novel,oldN,newN){
+  const re=frRegex(oldN,true);let tot=0;const touched=[],snaps=[];
+  chapters.filter(c=>nv(c)===novel&&!c.sample).forEach(c=>{const t=c.text||'',ti=c.title||'',k=frCount(t,re)+frCount(ti,re);if(!k)return;
+    snaps.push({id:c.id,text:t,title:ti});
+    re.lastIndex=0;c.text=t.replace(re,(m0,a,b)=>a+b+newN);re.lastIndex=0;c.title=ti.replace(re,(m0,a,b)=>a+b+newN);tot+=k;touched.push(c)});
+  touched.forEach(c=>saveChapterField(c,{text:c.text,title:c.title}));if(touched.length)persistLocal();
+  return {tot,nch:touched.length,touched,snaps}}
+function logRename(novel,o,n,r,extra){
+  const id='rn'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const op=Object.assign({id,novel,o,n,at:Date.now(),tot:r.tot,nch:r.nch,after:r.touched.map(c=>[c.id,rnSig(c.text)])},extra||{});
+  const L=rnOps();L.push(op);const drop=L.length>15?L.slice(0,L.length-15):[];rnSave(L);
+  drop.forEach(x=>{try{IDBC.set('undo:'+x.id,null)}catch(e){}});
+  if(r.snaps.length)try{IDBC.set('undo:'+id,r.snaps)}catch(e){}
+  return op}
+async function undoRename(opId){
+  const L=rnOps(),op=L.find(x=>x.id===opId);if(!op||op.undone){toast('لا يوجد ما يُتراجع عنه');return}
+  const m=meta.novels[op.novel]=meta.novels[op.novel]||{};
+  const g=parseGloss(m.glossary);let gch=false;
+  g.forEach((v,k)=>{if(v===op.n&&(!op.gkeys||op.gkeys.includes(k))){g.set(k,op.o);gch=true}});
+  if(gch)m.glossary=[...g].map(([a,b])=>a+' = '+b).join('\n').slice(0,60000);
+  [['chars','name'],['lex','term']].forEach(([k,f])=>{const c=m[k];if(!c||!Array.isArray(c.list))return;let hit=false;
+    c.list.forEach(x=>{if(x&&x[f]===op.n){x[f]=op.o;hit=true}});if(hit)c.del=[...new Set([...(c.del||[]).filter(x=>x!==op.o),op.n])]});
+  if(m.cards&&m.cards[op.n]&&!m.cards[op.o]){const c2=Object.assign({},m.cards);c2[op.o]=c2[op.n];delete c2[op.n];m.cards=c2}
+  if(m.aliases&&m.aliases[op.o]===op.n){const al=Object.assign({},m.aliases);delete al[op.o];m.aliases=al}
+  m.renameLog=(m.renameLog||[]).filter(x=>!(x.o===op.o&&x.n===op.n));
+  saveMeta();
+  let snaps=null;try{snaps=await IDBC.get('undo:'+op.id)}catch(e){}
+  const sm=new Map((Array.isArray(snaps)?snaps:[]).map(x=>[x.id,x])),sig=new Map(op.after||[]);
+  const re=frRegex(op.n,true);let back=0;const touched=[];
+  chapters.filter(c=>nv(c)===op.novel&&!c.sample).forEach(c=>{
+    const sn=sm.get(c.id);
+    if(sn&&sig.get(c.id)===rnSig(c.text)){c.text=sn.text;c.title=sn.title;touched.push(c);back++;return}
+    if(!sig.has(c.id))return;
+    const k=frCount(c.text||'',re)+frCount(c.title||'',re);if(!k)return;
+    re.lastIndex=0;c.text=(c.text||'').replace(re,(m0,a,b)=>a+b+op.o);re.lastIndex=0;c.title=(c.title||'').replace(re,(m0,a,b)=>a+b+op.o);touched.push(c);back++});
+  touched.forEach(c=>saveChapterField(c,{text:c.text,title:c.title}));if(touched.length)persistLocal();
+  op.undone=Date.now();rnSave(L);try{IDBC.set('undo:'+op.id,null)}catch(e){}
+  if(current&&touched.includes(current)){const pi=firstVisibleIdx();openReader(current.id,{keepTts:tts.on,para:pi})}
+  try{if(curNovel===op.novel){renderNovel();if(typeof renderGlossList==='function')renderGlossList()}}catch(e){}
+  try{renderRenHist()}catch(e){}
+  toast(`رجع «${op.o}» مكان «${op.n}»`+(back?` في ${back} ${back===1?'فصل':'فصول'}`:''),5000);
+}
+function toastUndo(msg,opId){const t=$('#toast');toast(msg,9000);if(!opId)return;
+  const b=document.createElement('button');b.type='button';b.className='tundo';b.textContent='تراجع';
+  b.onclick=e=>{e.stopPropagation();t.classList.remove('show');undoRename(opId)};t.appendChild(b)}
 function renameAll(novel,oldN,newN,src){
   oldN=(oldN||'').trim();newN=(newN||'').trim();if(!novel||!oldN||!newN||oldN===newN||oldN.length<2)return {tot:0,nch:0};
   const m=meta.novels[novel]=meta.novels[novel]||{};
-  const g=parseGloss(m.glossary);let gch=false;
-  g.forEach((v,k)=>{if(v===oldN){g.set(k,newN);gch=true}});
-  if(src&&/[㐀-鿿]/.test(src)&&g.get(src)!==newN){g.set(src,newN);gch=true}
+  const g=parseGloss(m.glossary);let gch=false;const gkeys=[];
+  g.forEach((v,k)=>{if(v===oldN){g.set(k,newN);gch=true;gkeys.push(k)}});
+  if(src&&/[㐀-鿿]/.test(src)&&g.get(src)!==newN){if(g.has(src))gkeys.push(src);g.set(src,newN);gch=true}
   if(gch)m.glossary=[...g].map(([a,b])=>a+' = '+b).join('\n').slice(0,60000);
   [['chars','name'],['lex','term']].forEach(([k,f])=>{const c=m[k];if(!c||!Array.isArray(c.list))return;let hit=false;
     c.list.forEach(x=>{if(x&&x[f]===oldN){x[f]=newN;hit=true}});if(hit){c.del=[...new Set([...(c.del||[]),oldN])].filter(x=>x!==newN)}});
@@ -4263,12 +4325,10 @@ function renameAll(novel,oldN,newN,src){
   m.renameLog=[...(m.renameLog||[]).filter(x=>Date.now()-x.at<864e5),{o:oldN,n:newN,at:Date.now()}].slice(-30);
   addAlias(novel,oldN,newN);
   saveMeta();
-  const re=frRegex(oldN,true);let tot=0;const touched=[];
-  chapters.filter(c=>nv(c)===novel&&!c.sample).forEach(c=>{const t=c.text||'',ti=c.title||'',k=frCount(t,re)+frCount(ti,re);if(!k)return;
-    re.lastIndex=0;c.text=t.replace(re,(m0,a,b)=>a+b+newN);re.lastIndex=0;c.title=ti.replace(re,(m0,a,b)=>a+b+newN);tot+=k;touched.push(c)});
-  touched.forEach(c=>saveChapterField(c,{text:c.text,title:c.title}));if(touched.length)persistLocal();
-  if(current&&touched.includes(current)){const pi=firstVisibleIdx();openReader(current.id,{keepTts:tts.on,para:pi})}
-  return {tot,nch:touched.length};
+  const r=renameChapters(novel,oldN,newN);const op=logRename(novel,oldN,newN,r,{gkeys});
+  if(current&&r.touched.includes(current)){const pi=firstVisibleIdx();openReader(current.id,{keepTts:tts.on,para:pi})}
+  setTimeout(()=>{try{renderRenHist()}catch(e){}},0);
+  return {tot:r.tot,nch:r.nch,op:op.id};
 }
 const renMsg=r=>r.tot?` · واستُبدل ${r.tot} موضع في ${r.nch} ${r.nch===1?'فصل':'فصول'}`:'';
 function saveManual(kind,item){
@@ -4291,7 +4351,7 @@ function saveManual(kind,item){
   // a new spelling replaces the old one in every chapter, the dictionary and the other lists
   let rr={tot:0,nch:0};if(oldKey&&oldKey!==val[nk])rr=renameAll(curNovel,oldKey,val[nk],val.src);
   else if(val.src&&/[\u3400-\u9fff]/.test(val.src)){const g=parseGloss(m.glossary);if(!g.has(val.src)){g.set(val.src,val[nk]);m.glossary=[...g].map(([a,b])=>a+' = '+b).join('\n').slice(0,60000);saveMeta()}}
-  closeManual();if(isL){renderLex()}else{renderChars()}if(curNovel)renderNovel();toast((item?'تم الحفظ':'أُضيف بنجاح')+renMsg(rr),rr.tot?6000:undefined);
+  closeManual();if(isL){renderLex()}else{renderChars()}if(curNovel)renderNovel();toastUndo((item?'تم الحفظ':'أُضيف بنجاح')+renMsg(rr),rr.op);
 }
 function deleteManual(kind,item){
   const btn=$('#mDel');if(btn.dataset.arm!=='1'){btn.dataset.arm='1';btn.textContent='اضغط للتأكيد';return}
@@ -6744,7 +6804,7 @@ function renderSugg(){
   $('#gsSuggT').textContent=`${gsSugg.length} اسم مقترح`;
   $('#gsList').innerHTML=gsSugg.map((s,i)=>`<li><label><input type="checkbox" data-i="${i}" checked><span class="sn"><bdi>${esc(s.src)}</bdi>${esc(s.ar)}</span><span class="ty">${esc(s.type||'اسم')}</span></label></li>`).join('');
 }
-$('#nGloss').onclick=()=>{$('#gsQ').value='';gsFilter='all';gsLimit=80;gsOpen=null;$('#gsTextBox').open=false;openGloss();renderGlossList()};
+$('#nGloss').onclick=()=>{$('#gsQ').value='';gsFilter='all';gsLimit=80;gsOpen=null;$('#gsTextBox').open=false;openGloss();renderGlossList();renderRenHist()};
 /* one box to look a name up in the dictionary, the characters and the terms of this novel, and edit it from there */
 
 /* ---------- dictionary: a list of names you can search, filter, tap to edit or delete; the text box stays for pasting whole lists ---------- */
@@ -6806,7 +6866,7 @@ function gsEditor(r){
 function gsCommit(r,src,ar){
   src=String(src||'').trim();ar=String(ar||'').trim();
   if(!ar){toast('اكتب الترجمة العربية');return}
-  if(!src){if(r&&!r.g&&ar!==r.ar){const rr=renameAll(curNovel,r.ar,ar);gsOpen=null;renderGlossList();renderNovel();toast('تم الحفظ'+renMsg(rr),rr.tot?6000:undefined);return}
+  if(!src){if(r&&!r.g&&ar!==r.ar){const rr=renameAll(curNovel,r.ar,ar);gsOpen=null;renderGlossList();renderNovel();toastUndo('تم الحفظ'+renMsg(rr),rr.op);return}
     toast('اكتب الاسم الأصلي ليُحفظ في القاموس');return}
   const m=meta.novels[curNovel]||{},g=parseGloss(m.glossary),out=[];let placed=false;
   if(!r||!r.g){const ex=g.get(src);if(ex&&!r&&ex!==ar&&!confirm(`«${src}» موجود بترجمة «${ex}». تستبدلها بـ«${ar}»؟`))return}
@@ -6816,8 +6876,14 @@ function gsCommit(r,src,ar){
   const t=out.map(([a,b])=>a+' = '+b).join('\n');saveGlossText(t,false);$('#gsText').value=t;
   let rr={tot:0,nch:0};if(oldAr&&oldAr!==ar)rr=renameAll(curNovel,oldAr,ar,src);
   gsOpen=null;renderGlossList();renderNovel();
-  toast((r?'تم الحفظ':'أُضيف «'+ar+'» للقاموس')+renMsg(rr),rr.tot?6000:undefined);
+  toastUndo((r?'تم الحفظ':'أُضيف «'+ar+'» للقاموس')+renMsg(rr),rr.op);
 }
+function renderRenHist(){const H=$('#gsHist');if(!H)return;const L=rnOps().filter(x=>x.novel===curNovel).reverse();H.hidden=!L.length;const R=$('#rnList');R.innerHTML='';
+  L.forEach(op=>{const d=document.createElement('div');d.className='rnrow'+(op.undone?' done':'');
+    d.innerHTML='<div class="rnt"><b></b><small></small></div>'+(op.undone?'<span class="rnu">تُرُوجع عنه</span>':'<button type="button">تراجع</button>');
+    d.querySelector('b').textContent=`${op.o} ← ${op.n}`;
+    const ago=Math.round((Date.now()-op.at)/60000);d.querySelector('small').textContent=(op.tot?`${op.tot} موضع في ${op.nch} ${op.nch===1?'فصل':'فصول'} · `:'')+(ago<1?'الآن':ago<60?`قبل ${ago} د`:ago<1440?`قبل ${Math.round(ago/60)} س`:`قبل ${Math.round(ago/1440)} يوم`);
+    const b=d.querySelector('button');if(b)b.onclick=()=>{if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='اضغط للتأكيد';return}undoRename(op.id)};R.appendChild(d)})}
 $('#gsNew').onclick=()=>{const q=$('#gsQ').value.trim(),a=/[ء-ي]/.test(q);gsOpen={isNew:true,src:q&&!a?q:'',ar:q&&a?q:''};$('#glossSheet .scroll').scrollTop=0;renderGlossList()};
 function gsFind(){renderGlossList()}
 function gsFindOld(){
@@ -6854,8 +6920,8 @@ function saveGlossText(t,ren){const m0=meta.novels[curNovel]||{},a=parseGloss(m0
   const changes=ren?[...b].filter(([k,v])=>a.has(k)&&a.get(k)!==v&&a.get(k).length>1&&v).map(([k,v])=>[a.get(k),v]):[];
   const del=new Set(m0.glossDel||[]);a.forEach((v,k)=>{if(!b.has(k))del.add(k)});b.forEach((v,k)=>del.delete(k));
   meta.novels[curNovel]=Object.assign({},m0,{glossary:t.slice(0,60000),glossDel:[...del].slice(-800)});saveMeta();
-  let tot=0,nch=0;changes.forEach(([o,n])=>{const r=renameAll(curNovel,o,n);tot+=r.tot;nch+=r.nch});return {tot,nch}}
-$('#gsSave').onclick=()=>{const r=saveGlossText($('#gsText').value.trim(),true)||{tot:0};$('#gsTextBox').open=false;renderGlossList();renderNovel();toast('تم حفظ القاموس'+renMsg(r),r.tot?6000:undefined)};
+  let tot=0,nch=0,op=null;changes.forEach(([o,n])=>{const r=renameAll(curNovel,o,n);tot+=r.tot;nch+=r.nch;op=r.op});return {tot,nch,op:changes.length===1?op:null}}
+$('#gsSave').onclick=()=>{const r=saveGlossText($('#gsText').value.trim(),true)||{tot:0};$('#gsTextBox').open=false;renderGlossList();renderNovel();toastUndo('تم حفظ القاموس'+renMsg(r),r.op)};
 $('#gsAdd').onclick=()=>{
   const picked=[...document.querySelectorAll('#gsList input')].filter(c=>c.checked).map(c=>gsSugg[+c.dataset.i]);
   const cur=parseGloss($('#gsText').value);
@@ -7165,12 +7231,11 @@ $('#adForm').onsubmit=ev=>{ev.preventDefault();
   saveMeta();hideSheet();
   if(!current&&curNovel===n){try{renderNovel()}catch(_){}}
   // a new spelling also replaces the old one in this novel's translated chapters
-  let tot=0,nch=0;
-  if(oldN&&oldN.length>1){m.renameLog=[...(m.renameLog||[]).filter(x=>Date.now()-x.at<864e5),{o:oldN,n:name,at:Date.now()}].slice(-30);addAlias(n,oldN,name);saveMeta();const re=frRegex(oldN,true);
-    chapters.filter(c=>nv(c)===n&&!c.sample).forEach(c=>{const t=c.text||'',ti=c.title||'',k=frCount(t,re)+frCount(ti,re);if(!k)return;
-      re.lastIndex=0;c.text=t.replace(re,(m0,a,b)=>a+b+name);re.lastIndex=0;c.title=ti.replace(re,(m0,a,b)=>a+b+name);tot+=k;nch++;saveChapterField(c,{text:c.text,title:c.title})});
-    if(tot)persistLocal()}
-  toast(msg+(tot?` · واستُبدل ${tot} موضع في ${nch} ${nch===1?'فصل':'فصول'}`:''));
+  let tot=0,nch=0,opId=null;
+  if(oldN&&oldN.length>1){m.renameLog=[...(m.renameLog||[]).filter(x=>Date.now()-x.at<864e5),{o:oldN,n:name,at:Date.now()}].slice(-30);addAlias(n,oldN,name);saveMeta();
+    const rr=renameChapters(n,oldN,name);tot=rr.tot;nch=rr.nch;
+    const gk=[...parseGloss(m.glossary)].filter(([k,v])=>v===name).map(([k])=>k);opId=logRename(n,oldN,name,rr,{gkeys:gk}).id;setTimeout(()=>{try{renderRenHist()}catch(e){}},0)}
+  if(opId)toastUndo(msg+(tot?` · واستُبدل ${tot} موضع في ${nch} ${nch===1?'فصل':'فصول'}`:''),opId);else toast(msg);
   if(tot&&current&&nv(current)===n){openReader(current.id,{keepTts:tts.on,para:firstVisibleIdx()});if(curNovel)renderNovel();return}
   try{if(prefs.ents!==false&&current&&nv(current)===n){document.querySelectorAll('#article .ent').forEach(e=>e.replaceWith(document.createTextNode(e.textContent)));document.querySelectorAll('#article p').forEach(p=>p.normalize());markEntities()}}catch(_){}
 };
