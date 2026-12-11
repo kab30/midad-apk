@@ -7798,7 +7798,7 @@ function parseFixes(t){t=String(t||'').replace(/```(?:json)?/g,'');const a=t.ind
   try{const v=JSON.parse(t.slice(a,b+1));return Array.isArray(v)?v:[]}catch(e){return []}}
 async function proofChapter(ch,sample,opts={}){
   const src=(ch.src||'').trim(),text=ch.text||'';if(!src||!text||!sample)return null;
-  const n=nv(ch),m=meta.novels[n]||{},gl=parseGloss(m.glossary);
+  const n=nv(ch),m=meta.novels[n]||{},gl=nameMap(n);
   const gUse=[...gl].filter(([k])=>src.includes(k)).slice(0,200).map(([k,v])=>k+' = '+v).join('\n');
   const own=[m.styleNote&&m.styleNote.trim(),prefs.trCustom&&prefs.trCustom.trim()].filter(Boolean).join('\n');
   const parts=chunkLines(text.split('\n'),9000),fixes=[];
@@ -7898,8 +7898,12 @@ function applyAliases(novel,t){const al=(meta.novels[novel]||{}).aliases||{};let
   return {t,n}}
 function addAlias(novel,o,nw){if(!o||!nw||o===nw)return;const m=meta.novels[novel]=meta.novels[novel]||{};const al=Object.assign({},m.aliases||{});
   delete al[nw];Object.keys(al).forEach(k=>{if(al[k]===o)al[k]=nw});al[o]=nw;const ks=Object.keys(al);if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>delete al[k]);m.aliases=al}
+/* the approved names of a novel: the dictionary, plus characters and terms saved with their Chinese original (the dictionary wins) */
+function nameMap(novel){const m=meta.novels[novel]||{},gl=parseGloss(m.glossary);
+  [['chars','name'],['lex','term']].forEach(([k,f])=>((m[k]||{}).list||[]).forEach(x=>{const z=x&&String(x.src||'').trim();if(z&&x[f]&&/^[\u3400-\u9fff·•]{1,16}$/.test(z)&&!gl.has(z))gl.set(z,x[f])}));
+  return gl}
 async function reviewChapter(ch,manual,auto,ret){
-  const gl=parseGloss((meta.novels[nv(ch)]||{}).glossary);
+  const gl=nameMap(nv(ch));
   if(!gl.size){if(manual)toast('أضف أسماء لقاموس الرواية أولاً');return}
   const text=ch.text||'',src=ch.src||'';
   // local pre-check: names whose glossary form appears in the translation fewer times than the original appears in the source
