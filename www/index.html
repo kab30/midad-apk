@@ -985,6 +985,7 @@ html[style*="--deck"] .pwtabs button[aria-pressed="true"]{border-color:var(--pla
 #article{max-width:760px;margin-inline:auto;padding-inline:var(--rpad);padding-block:90px 120px;
   font-family:var(--rfont);font-size:var(--rsize);line-height:var(--rlh);text-align:var(--ralign);font-weight:var(--rweight)}
 #article .kicker{font-family:var(--mono);font-size:12px;color:var(--ra);letter-spacing:.08em;text-align:center;opacity:.9}
+#article .trby{display:table;margin:6px auto 10px;padding:2px 10px;border:1px solid currentColor;border-radius:999px;font-family:var(--mono);font-size:11px;opacity:.55}
 #article h1{font-size:calc(var(--rsize)*1.35);line-height:1.5;text-align:center;margin:.4em 0 1.4em;text-wrap:balance;font-weight:700}
 #article h1::after{content:"";display:block;width:56px;height:2px;margin:18px auto 0;background:var(--ra);opacity:.6;border-radius:2px}
 #article p{margin:0 0 1em;overflow-wrap:anywhere}
@@ -2759,6 +2760,9 @@ const TIERS={quick:['سريعة','Haiku 5.5: الأسرع والأقل استه�
 const CL_MODEL={quick:'claude-haiku-5-5',default:'claude-sonnet-5-5',complex:'claude-opus-5-5'};
 const trTierNow=()=>TIERS[prefs.trTier]?prefs.trTier:'default';
 const clOpts=(sample,tier)=>{tier=tier||trTierNow();return sample&&sample!==geminiSample?{modelTier:tier,model:CL_MODEL[tier]}:{modelTier:tier}};
+/* the name of the model that translated a chapter, shown at its top */
+const MODEL_NAME={'claude-haiku-5-5':'Gemini Haiku 5.5','claude-sonnet-5-5':'Gemini Sonnet 5.5','claude-opus-5-5':'Gemini Opus 5.5'};
+const modelLabel=m=>MODEL_NAME[m]||(m&&m.startsWith('claude-')?m:'');
 let lastId=LS.get('midad.last',null);
 let meta=LS.get('midad.meta',{novels:{}});if(!meta.novels)meta.novels={};
 let renameBusy=false,sbRaw=null;
@@ -6048,8 +6052,11 @@ async function runQueue(){
         job.part=pi+1;job.phase='think';job.chunkStart=job.done;job.chunkLen=chunks[pi].join('').length;renderPill();
         const base=acc?acc+'\n\n':'';
         const prevTail=acc.split('\n').filter(Boolean).slice(-2).join('\n');
-        const res=await sample(buildPrompt(r,pi,chunks.length,chunks[pi],gloss,prevTail,novel),{signal:trCtl.signal,cache:false,...clOpts(sample,(job.tierFixed&&job.tier)||trTierNow()),
+        const tierNow=(job.tierFixed&&job.tier)||trTierNow();const want=clOpts(sample,tierNow);
+        const res=await sample(buildPrompt(r,pi,chunks.length,chunks[pi],gloss,prevTail,novel),{signal:trCtl.signal,cache:false,...want,
           onText:({text})=>{job.phase='write';trLive=base+text;job.done=job.chunkStart+Math.min(job.chunkLen*.95,text.length/2.6);renderPill()}});
+        // record the model that really answered (falls back to the tier's model when the named one is not available)
+        job.by=useGem?'Gemini · '+gemModel():(modelLabel(typeof res.modelApplied==='string'?(CL_MODEL[res.modelApplied]||res.modelApplied):want.model)||'Gemini');
         if(res.truncated)job.trunc=true;
         acc=base+res.text.trim();trLive=acc;job.done=job.chunkStart+job.chunkLen;if(!useGem)trackUse('chunk',job.chunkLen);
       }
@@ -6068,9 +6075,9 @@ async function runQueue(){
     if(p.lines.length){
       const old=(job.replaceId&&chapters.find(c=>c.id===job.replaceId))||(r.num!=null&&chapters.find(c=>nv(c)===novel&&c.num===r.num));
       if(old){
-        old.title=finalTitle(p.title,r.num);old.text=p.lines.join('\n');old.src=src;old.progress=0;old.marks=[];persistLocal();remoteSet(old);ch=old;
+        old.title=finalTitle(p.title,r.num);old.text=p.lines.join('\n');old.src=src;old.by=job.by||old.by;old.progress=0;old.marks=[];persistLocal();remoteSet(old);ch=old;
       }else{
-        ch={id:uid(),novel,title:finalTitle(p.title,r.num),num:r.num,text:p.lines.join('\n'),src,createdAt:Date.now(),progress:0};
+        ch={id:uid(),novel,title:finalTitle(p.title,r.num),num:r.num,text:p.lines.join('\n'),src,by:job.by,createdAt:Date.now(),progress:0};
         chapters.push(ch);persistLocal();remoteSet(ch);
       }
       if(job.rawId)rawDel(job.rawId);
@@ -6286,7 +6293,9 @@ function openReader(id,opt){
   $('#rT').textContent=ch.title;$('#rN').textContent=ch.novel||'';
   const paras=(ch.text||'').split('\n').filter(Boolean);
   const kick=ch.num!=null?`<div class="kicker">CHAPTER · ${String(ch.num).padStart(3,'0')}</div>`:'';
-  $('#article').innerHTML=kick+`<h1>${esc(ch.title)}</h1>`+renderParas(paras)+
+  // a small badge under the number: which model translated this chapter (older chapters were not recorded)
+  const byBadge=ch.src?`<div class="trby">ترجمه: ${esc(ch.by||'غير مسجّل')}</div>`:'';
+  $('#article').innerHTML=kick+byBadge+`<h1>${esc(ch.title)}</h1>`+renderParas(paras)+
     `<div class="chend" id="chEnd"></div><div class="endmark">— نهاية الفصل —</div><button type="button" class="nextbig" id="nextBig">الفصل التالي</button>`;
   $('#chEnd').textContent=`${curWords.toLocaleString('en')} كلمة · نحو ${Math.max(1,Math.round(curWords/readWpm()))} دقيقة قراءة`;
   const r=$('#reader');r.classList.add('show');r.classList.remove('immersive');
