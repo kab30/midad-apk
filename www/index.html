@@ -805,6 +805,7 @@ html[style*="--deck"] .pwtabs button[aria-pressed="true"]{border-color:var(--pla
 .gsnone button{margin-top:10px;min-height:40px;padding:0 16px;border-radius:12px;border:0;background:var(--plasma);color:var(--onacc,#fff);font:700 13px var(--ui);cursor:pointer}
 .opcard.gsext{padding:10px 12px;gap:10px}
 .opcard.gsext .opi{width:36px;height:36px}
+.seg .tmod{font:600 10.5px var(--ui);opacity:.65;margin-inline-start:3px}
 .rnlist{display:flex;flex-direction:column;gap:2px;padding-bottom:4px}
 .rnrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .rnrow:first-child{border-top:0}.rnrow.done{opacity:.55}
@@ -1977,9 +1978,9 @@ input[type=range]{width:100%;accent-color:var(--plasma)}
       <div class="opt">
         <h4>جودة الترجمة</h4>
         <div class="seg" id="trTier">
-          <button type="button" data-t="quick">سريعة</button>
-          <button type="button" data-t="default">متوازنة</button>
-          <button type="button" data-t="complex">دقيقة</button>
+          <button type="button" data-t="quick">سريعة <small class="tmod">Haiku</small></button>
+          <button type="button" data-t="default">متوازنة <small class="tmod">Sonnet</small></button>
+          <button type="button" data-t="complex">دقيقة <small class="tmod">Opus</small></button>
         </div>
         <small class="cpnote" id="trTierHint"></small>
       </div>
@@ -2753,7 +2754,11 @@ function applyTerms(text){
   }
   applyTerms.last=count;return out;
 }
-const TIERS={quick:['سريعة','أسرع وتستهلك أقل من حدّك، مناسبة للفصول العادية.'],default:['متوازنة','توازن بين الجودة والسرعة، الخيار الأنسب لمعظم الفصول.'],complex:['دقيقة','أدق وأجمل صياغة، لكنها أبطأ وتستهلك أكثر. للفصول المهمة.']};
+const TIERS={quick:['سريعة','Haiku 5.5: الأسرع والأقل استهلاكاً لحدّ Gemini بفرق كبير، ومناسب لأغلب الفصول العادية.'],default:['متوازنة','Sonnet 5.5: جودة أعلى والتزام أفضل بالأسماء، ويستهلك من حدّك أكثر من Haiku.'],complex:['دقيقة','Opus 5.5: الأدق والأجمل صياغة، لكنه أبطأ ويستهلك حدّك بسرعة كبيرة. للفصول المهمة فقط.']};
+/* with Gemini, the chosen quality names the model itself; the proofreader and the name check follow the same choice */
+const CL_MODEL={quick:'claude-haiku-5-5',default:'claude-sonnet-5-5',complex:'claude-opus-5-5'};
+const trTierNow=()=>TIERS[prefs.trTier]?prefs.trTier:'default';
+const clOpts=(sample,tier)=>{tier=tier||trTierNow();return sample&&sample!==geminiSample?{modelTier:tier,model:CL_MODEL[tier]}:{modelTier:tier}};
 let lastId=LS.get('midad.last',null);
 let meta=LS.get('midad.meta',{novels:{}});if(!meta.novels)meta.novels={};
 let renameBusy=false,sbRaw=null;
@@ -6043,7 +6048,7 @@ async function runQueue(){
         job.part=pi+1;job.phase='think';job.chunkStart=job.done;job.chunkLen=chunks[pi].join('').length;renderPill();
         const base=acc?acc+'\n\n':'';
         const prevTail=acc.split('\n').filter(Boolean).slice(-2).join('\n');
-        const res=await sample(buildPrompt(r,pi,chunks.length,chunks[pi],gloss,prevTail,novel),{signal:trCtl.signal,cache:false,modelTier:(job.tierFixed&&job.tier)||(TIERS[prefs.trTier]?prefs.trTier:'default'),
+        const res=await sample(buildPrompt(r,pi,chunks.length,chunks[pi],gloss,prevTail,novel),{signal:trCtl.signal,cache:false,...clOpts(sample,(job.tierFixed&&job.tier)||trTierNow()),
           onText:({text})=>{job.phase='write';trLive=base+text;job.done=job.chunkStart+Math.min(job.chunkLen*.95,text.length/2.6);renderPill()}});
         if(res.truncated)job.trunc=true;
         acc=base+res.text.trim();trLive=acc;job.done=job.chunkStart+job.chunkLen;if(!useGem)trackUse('chunk',job.chunkLen);
@@ -7830,7 +7835,7 @@ ${parts[i].join('\n')}
 - find منسوخ حرفياً من الترجمة كما هو بكل حروفه وعلاماته، وأقصر ما يمكن مع بقائه واضح الموضع (كلمة أو عبارة أو جملة، لا فقرة كاملة إلا عند الضرورة).
 - لنوعي اسم ومصطلح اجعل find الكلمة الخطأ وحدها، ويُصحَّح كل مواضعها.
 - إن كانت الترجمة سليمة أعد [].`;
-    const res=await sample(prompt,{signal:opts.signal,cache:false,modelTier:'default',maxTokens:8192});
+    const res=await sample(prompt,{signal:opts.signal,cache:false,maxTokens:8192,...clOpts(sample)});
     if(sample!==geminiSample)trackUse('review',0);
     fixes.push(...parseFixes(res&&res.text));
   }
@@ -7929,7 +7934,7 @@ ${cand.slice(0,80).map(([s,a])=>`${s} = ${a}`).join('\n')}
 <<<
 ${text.slice(0,30000)}
 >>>`;
-    const arr=await sample.json(prompt,{modelTier:'default',cache:false});trackUse('review',0);
+    const arr=await sample.json(prompt,{cache:false,...clOpts(sample)});trackUse('review',0);
     const vals=new Set(gl.values());
     const issues=(Array.isArray(arr)?arr:[]).map(x=>({src:String(x&&x.src||'').trim(),found:String(x&&x.found||'').trim()}))
       .filter(x=>gl.has(x.src)&&x.found&&x.found!==gl.get(x.src)&&text.includes(x.found)&&x.found.length<=60&&x.found.length>1&&!vals.has(x.found)&&!gramSame(x.found,gl.get(x.src)))
@@ -7997,7 +8002,7 @@ function renderTrOpts(){
   if(document.activeElement!==$('#gemModel'))$('#gemModel').value=(()=>{try{return localStorage.getItem('midad.gemModel')||''}catch(e){return ''}})();
   $('#trEngHint').textContent='المفتاح محفوظ في هذا الهاتف فقط. الجودة: سريعة = gemini-2.5-flash-lite، متوازنة = gemini-2.5-flash، دقيقة = gemini-2.5-pro، إلا إذا كتبت نموذجاً بنفسك. كل ميزات الذكاء في التطبيق تستخدم هذا المفتاح.';if(0)$('#trEngHint').textContent=en==='gemini'?(gemKey()?'الترجمة عبر '+gemModel()+' بمفتاحك، ولا تستهلك من حد Gemini. القاموس والطابع ومستوى اللغة والمصطلحات تُطبّق كما هي. المفتاح محفوظ في هذا الجهاز فقط. خيار «جودة الترجمة» خاص بـ Gemini.':'الصق مفتاحك من Google AI Studio، ثم اضغط «اختبر الاتصال».'):'الترجمة عبر Gemini ضمن حد استخدامك. باقي الميزات (الشخصيات، المسرد، المساعد) تبقى على Gemini دائماً.';
   document.querySelectorAll('#trTier button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===prefs.trTier)));
-  $('#trTierHint').textContent=(TIERS[prefs.trTier]||TIERS.default)[1];
+  $('#trTierHint').textContent=gemReady()?'تترجم الآن عبر Gemini ('+gemModel()+')، والجودة هنا تخص Gemini فقط.':(TIERS[prefs.trTier]||TIERS.default)[1]+' المدقق وفحص الأسماء يستعملان النموذج نفسه.';
   $('#trReview').checked=prefs.trReview!==false;$('#trProof').checked=prefs.trProof!==false;$('#trClean').checked=prefs.trClean!==false;$('#trEco').checked=!!prefs.eco;
   if($('#trCustom')&&document.activeElement!==$('#trCustom'))$('#trCustom').value=prefs.trCustom||'';
   if($('#trPromptTxt'))$('#trPromptTxt').textContent=trRules()+(prefs.trCustom&&prefs.trCustom.trim()?'\n\nتعليمات خاصة من القارئ، طبّقها مع القواعد السابقة:\n'+prefs.trCustom.trim():'');
