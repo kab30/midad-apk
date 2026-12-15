@@ -5921,6 +5921,7 @@ function zhSmall(s){let total=0,cur=0,lastU=0,afterZero=false;for(const ch of s)
   else if(ch in ZH_U){const u=ZH_U[ch];if(cur===0)cur=1;total+=cur*u;cur=0;lastU=u;afterZero=false}}
   if(cur)total+=(lastU>=10&&!afterZero)?cur*(lastU/10):cur;return total}
 function zhVal(s){
+  s=String(s).replace(/億/g,'亿').replace(/萬/g,'万').replace(/兩/g,'两');
   let i=s.indexOf('亿');
   if(i>-1){let h=s.slice(0,i),t=s.slice(i+1),m=1e8;if(h.endsWith('万')){h=h.slice(0,-1);m=1e12}return (h?zhVal(h):1)*m+(t?zhVal(t):0)}
   i=s.indexOf('万');
@@ -5944,8 +5945,8 @@ function arNum(v){
   if(v>=1e3)return arScaled(v/1e3,'ألف','آلاف','ألفان');
   return Number.isInteger(v)?arWord(v):String(v)}
 function numFix(line){
-  return line.replace(/[\d.零〇一二两三四五六七八九十百千万亿]+/g,(tok,off,str)=>{
-    if(!/[万亿]/.test(tok)||tok[0]==='万'||tok[0]==='亿'||/^\.|\.$/.test(tok))return tok;
+  return line.replace(/[\d.零〇一二两兩三四五六七八九十百千万萬亿億]+/g,(tok,off,str)=>{
+    if(!/[万亿萬億]/.test(tok)||'万亿萬億'.includes(tok[0])||/^\.|\.$/.test(tok))return tok;
     const prev=off>0?str[off-1]:'';if(prev&&'几数多余约'.includes(prev))return tok;
     let v;try{v=zhVal(tok)}catch(e){return tok}
     if(!isFinite(v)||v<=0)return tok;
@@ -7088,8 +7089,8 @@ function arPhrases(text){
     else if(/^\d+(\.\d+)?$/.test(c)&&i+1<ws.length&&NUM_SCALE.test(ws[i+1]))out.push(c+' '+ws[i+1])});
   const uniq=[...new Set(out)];return uniq.filter(a=>!uniq.some(b=>b!==a&&b.includes(a)))}
 function srcNums(text){
-  const out=[];String(text||'').replace(/[\d.零〇一二两三四五六七八九十百千万亿]+/g,(tok,off,str)=>{
-    if(!/[万亿]/.test(tok)||tok[0]==='万'||tok[0]==='亿'||/^\.|\.$/.test(tok))return tok;
+  const out=[];String(text||'').replace(/[\d.零〇一二两兩三四五六七八九十百千万萬亿億]+/g,(tok,off,str)=>{
+    if(!/[万亿萬億]/.test(tok)||'万亿萬億'.includes(tok[0])||/^\.|\.$/.test(tok))return tok;
     const prev=off>0?str[off-1]:'';if(prev&&'几数多余约'.includes(prev))return tok;
     let v;try{v=zhVal(tok)}catch(e){return tok}
     if(!isFinite(v)||v<=0)return tok;out.push({tok,ar:arNum(v)});return tok});
@@ -7097,7 +7098,7 @@ function srcNums(text){
 function numHint(p){
   if(!current||current.sample)return false;
   if(arPhrases(p.textContent).length)return true;
-  const win=srcWindow(+p.dataset.i,(current.text||'').split('\n').filter(Boolean).length);return /[万亿]/.test(win)}
+  const win=srcWindow(+p.dataset.i,(current.text||'').split('\n').filter(Boolean).length);return /[万亿萬億]/.test(win)}
 function openNums(i){
   const ch=current;if(!ch)return;const L=(ch.text||'').split('\n').filter(Boolean);const para=L[i]||'';
   const body=$('#numBody'),note=$('#numNote');
