@@ -5812,7 +5812,7 @@ async function geminiSample(input,opts={}){
   let resp;
   try{
     resp=await fetch(url,{method:'POST',signal:opts.signal,headers:{'Content-Type':'application/json','x-goog-api-key':gemKey()},
-      body:JSON.stringify(Object.assign({contents:[{role:'user',parts:[{text}]}],generationConfig:{temperature:opts.temperature!=null?opts.temperature:0.7,maxOutputTokens:opts.maxTokens||16384}},opts.search?{tools:[{google_search:{}}]}:{}))});
+      body:JSON.stringify(Object.assign({contents:[{role:'user',parts:[{text}]}],generationConfig:{temperature:opts.temperature!=null?opts.temperature:0.3,maxOutputTokens:opts.maxTokens||16384}},opts.search?{tools:[{google_search:{}}]}:{}))});
   }catch(e){
     if(e&&e.name==='AbortError')throw {code:'cancelled'};
     throw {code:'gem_blocked',message:String(e&&e.message||e)};
